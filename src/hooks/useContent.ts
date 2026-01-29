@@ -1,15 +1,18 @@
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect } from 'react';
 import { Content, contentApi, SearchResult } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDebounce } from './useDebounce';
+import { useToast } from './use-toast';
 
 export function useContent(
   searchQuery: string,
   selectedType: string | null,
   selectedTags: string[]
 ) {
-  const { getToken } = useAuth();
+  const { getToken, expressToken } = useAuth();
+  const { toast } = useToast();
+  const queryClient = useQueryClient();
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [searchResults, setSearchResults] = useState<Content[]>([]);
   const [isSearching, setIsSearching] = useState(false);
@@ -21,17 +24,64 @@ export function useContent(
     error,
     refetch,
   } = useQuery({
-    queryKey: ['content'],
+    queryKey: ['content', expressToken],
     queryFn: async () => {
       const token = getToken();
       if (!token) {
-        // Return mock data for now
-        return getMockContent();
+        console.log('No Express token available, waiting for auth sync...');
+        return [];
       }
       const response = await contentApi.getAll(token);
       return response.allContent;
     },
     staleTime: 5 * 60 * 1000, // 5 minutes
+    enabled: !!expressToken, // Only fetch when we have an Express token
+  });
+
+  // Delete mutation
+  const deleteMutation = useMutation({
+    mutationFn: async (contentId: string) => {
+      const token = getToken();
+      if (!token) throw new Error('Not authenticated');
+      return contentApi.delete(contentId, token);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content'] });
+      toast({
+        title: 'Deleted',
+        description: 'Resource has been removed from your brain.',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Delete failed',
+        description: error instanceof Error ? error.message : 'Could not delete the resource.',
+        variant: 'destructive',
+      });
+    },
+  });
+
+  // Update mutation
+  const updateMutation = useMutation({
+    mutationFn: async (content: Content) => {
+      const token = getToken();
+      if (!token) throw new Error('Not authenticated');
+      return contentApi.update(content, token);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['content'] });
+      toast({
+        title: 'Updated',
+        description: 'Resource has been updated.',
+      });
+    },
+    onError: (error) => {
+      toast({
+        title: 'Update failed',
+        description: error instanceof Error ? error.message : 'Could not update the resource.',
+        variant: 'destructive',
+      });
+    },
   });
 
   // Handle semantic search
@@ -47,8 +97,8 @@ export function useContent(
       try {
         const token = getToken();
         if (!token) {
-          // Filter mock data for now
-          const filtered = getMockContent().filter(
+          // Filter local content if no token
+          const filtered = (allContent || []).filter(
             (item) =>
               item.title.toLowerCase().includes(debouncedSearch.toLowerCase()) ||
               item.tags.some((tag) =>
@@ -78,7 +128,7 @@ export function useContent(
     };
 
     performSearch();
-  }, [debouncedSearch, getToken]);
+  }, [debouncedSearch, getToken, allContent]);
 
   // Filter content by type and tags
   const filteredContent = (allContent || []).filter((item) => {
@@ -107,77 +157,9 @@ export function useContent(
     isSearching,
     error,
     refetch,
+    deleteContent: deleteMutation.mutate,
+    updateContent: updateMutation.mutate,
+    isDeleting: deleteMutation.isPending,
+    isUpdating: updateMutation.isPending,
   };
-}
-
-// Mock data for development
-function getMockContent(): Content[] {
-  return [
-    {
-      contentId: '1',
-      link: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-      type: 'youtube',
-      title: 'How to Build a Second Brain - Ali Abdaal',
-      tags: [
-        { tagId: '1', title: 'productivity' },
-        { tagId: '2', title: 'learning' },
-      ],
-      createdAt: new Date(Date.now() - 86400000).toISOString(),
-    },
-    {
-      contentId: '2',
-      link: 'https://medium.com/example-article',
-      type: 'article',
-      title: 'The Complete Guide to Note-Taking',
-      tags: [
-        { tagId: '3', title: 'notes' },
-        { tagId: '4', title: 'guide' },
-      ],
-      createdAt: new Date(Date.now() - 172800000).toISOString(),
-    },
-    {
-      contentId: '3',
-      link: 'https://www.amazon.com/product/blue-jacket',
-      type: 'product',
-      title: "Men's Premium Blue Denim Jacket",
-      tags: [
-        { tagId: '5', title: 'fashion' },
-        { tagId: '6', title: 'wishlist' },
-      ],
-      createdAt: new Date(Date.now() - 259200000).toISOString(),
-    },
-    {
-      contentId: '4',
-      link: 'https://twitter.com/example/status/123',
-      type: 'social',
-      title: 'Interesting thread on startup growth',
-      tags: [
-        { tagId: '7', title: 'startup' },
-        { tagId: '8', title: 'growth' },
-      ],
-      createdAt: new Date(Date.now() - 345600000).toISOString(),
-    },
-    {
-      contentId: '5',
-      link: 'https://example.com/image.jpg',
-      type: 'image',
-      title: 'Design inspiration - Dashboard UI',
-      tags: [
-        { tagId: '9', title: 'design' },
-        { tagId: '10', title: 'ui' },
-      ],
-      createdAt: new Date(Date.now() - 432000000).toISOString(),
-    },
-    {
-      contentId: '6',
-      link: 'https://spotify.com/track/123',
-      type: 'audio',
-      title: 'Focus Playlist - Deep Work',
-      tags: [
-        { tagId: '11', title: 'music' },
-        { tagId: '12', title: 'focus' },
-      ],
-      createdAt: new Date(Date.now() - 518400000).toISOString(),
-    },
-  ];
 }
