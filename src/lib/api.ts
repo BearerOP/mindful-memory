@@ -1,6 +1,7 @@
 // API client for connecting to your Express.js backend
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+// Using ngrok URL for testing - replace with production URL when deploying
+const API_BASE_URL = 'https://collenchymatous-trena-unfoolishly.ngrok-free.app';
+console.log('API_BASE_URL configured as:', API_BASE_URL);
 
 interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
