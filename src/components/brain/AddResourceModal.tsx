@@ -67,24 +67,65 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
 
     setIsAnalyzing(true);
 
-    // Simulate AI analysis (in production, this would call your backend)
-    await new Promise((resolve) => setTimeout(resolve, 1500));
+    try {
+      // Call the AI-powered edge function
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-url`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          },
+          body: JSON.stringify({ url: url.trim() }),
+        }
+      );
 
-    // Detect type from URL
-    const detectedType = detectTypeFromUrl(url);
-    const detectedTitle = extractTitleFromUrl(url);
+      const data = await response.json();
 
-    const result: AnalyzedResource = {
-      title: detectedTitle,
-      type: detectedType,
-      suggestedTags: generateSuggestedTags(detectedType, url),
-    };
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to analyze URL');
+      }
 
-    setAnalyzed(result);
-    setTitle(result.title);
-    setType(result.type);
-    setTags(result.suggestedTags);
-    setIsAnalyzing(false);
+      if (data.success && data.analysis) {
+        const result: AnalyzedResource = {
+          title: data.analysis.title,
+          type: data.analysis.type as ContentType,
+          suggestedTags: data.analysis.suggestedTags,
+        };
+
+        setAnalyzed(result);
+        setTitle(result.title);
+        setType(result.type);
+        setTags(result.suggestedTags);
+      } else {
+        throw new Error('Invalid response from analysis');
+      }
+    } catch (error) {
+      console.error('URL analysis failed:', error);
+      toast({
+        title: 'Analysis failed',
+        description: error instanceof Error ? error.message : 'Could not analyze URL. Using fallback detection.',
+        variant: 'destructive',
+      });
+
+      // Fallback to local detection
+      const detectedType = detectTypeFromUrl(url);
+      const detectedTitle = extractTitleFromUrl(url);
+
+      const result: AnalyzedResource = {
+        title: detectedTitle,
+        type: detectedType,
+        suggestedTags: generateSuggestedTags(detectedType, url),
+      };
+
+      setAnalyzed(result);
+      setTitle(result.title);
+      setType(result.type);
+      setTags(result.suggestedTags);
+    } finally {
+      setIsAnalyzing(false);
+    }
   };
 
   const addTag = () => {
