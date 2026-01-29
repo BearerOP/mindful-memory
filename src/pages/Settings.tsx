@@ -1,0 +1,188 @@
+import { motion } from 'framer-motion';
+import { ArrowLeft, User, Bell, Palette, Shield, Share2 } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Switch } from '@/components/ui/switch';
+import { Label } from '@/components/ui/label';
+import { FloatingBubbles } from '@/components/ui/FloatingBubbles';
+import { useAuth } from '@/contexts/AuthContext';
+
+const containerVariants = {
+  hidden: { opacity: 0 },
+  visible: {
+    opacity: 1,
+    transition: {
+      staggerChildren: 0.1,
+    },
+  },
+};
+
+const itemVariants = {
+  hidden: { opacity: 0, y: 20 },
+  visible: { opacity: 1, y: 0 },
+};
+
+export default function Settings() {
+  const { user } = useAuth();
+
+  return (
+    <motion.div
+      className="min-h-screen bg-gradient-hero relative"
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.5 }}
+    >
+      <FloatingBubbles />
+
+      <div className="container mx-auto px-4 py-8 relative z-10 max-w-2xl">
+        {/* Back Button */}
+        <motion.div
+          variants={itemVariants}
+          initial="hidden"
+          animate="visible"
+          className="mb-8"
+        >
+          <Link
+            to="/brain"
+            className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4 mr-2" />
+            Back to Brain
+          </Link>
+        </motion.div>
+
+        <motion.div
+          variants={containerVariants}
+          initial="hidden"
+          animate="visible"
+          className="space-y-6"
+        >
+          {/* Header */}
+          <motion.div variants={itemVariants}>
+            <h1 className="text-3xl font-bold mb-2">Settings</h1>
+            <p className="text-muted-foreground">
+              Manage your account and preferences
+            </p>
+          </motion.div>
+
+          {/* Account */}
+          <motion.div variants={itemVariants}>
+            <Card className="glass-card border-0 shadow-glass">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <User className="w-5 h-5 text-primary" />
+                  Account
+                </CardTitle>
+                <CardDescription>Your account information</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="font-medium">Email</p>
+                    <p className="text-sm text-muted-foreground">
+                      {user?.email || 'Not signed in'}
+                    </p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Sharing */}
+          <motion.div variants={itemVariants}>
+            <Card className="glass-card border-0 shadow-glass">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Share2 className="w-5 h-5 text-primary" />
+                  Sharing
+                </CardTitle>
+                <CardDescription>Control who can see your brain</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Public Brain</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Allow others to view your collection via share link
+                    </p>
+                  </div>
+                  <Switch />
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Notifications */}
+          <motion.div variants={itemVariants}>
+            <Card className="glass-card border-0 shadow-glass">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Bell className="w-5 h-5 text-primary" />
+                  Notifications
+                </CardTitle>
+                <CardDescription>Manage notification preferences</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Email Notifications</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Receive updates about your brain
+                    </p>
+                  </div>
+                  <Switch defaultChecked />
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Appearance */}
+          <motion.div variants={itemVariants}>
+            <Card className="glass-card border-0 shadow-glass">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Palette className="w-5 h-5 text-primary" />
+                  Appearance
+                </CardTitle>
+                <CardDescription>Customize the look and feel</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label>Dark Mode</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Switch to dark theme
+                    </p>
+                  </div>
+                  <Switch />
+                </div>
+              </CardContent>
+            </Card>
+          </motion.div>
+
+          {/* Privacy */}
+          <motion.div variants={itemVariants}>
+            <Card className="glass-card border-0 shadow-glass">
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Shield className="w-5 h-5 text-primary" />
+                  Privacy & Security
+                </CardTitle>
+                <CardDescription>Your data and security settings</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <Button variant="outline" className="rounded-xl">
+                  Export My Data
+                </Button>
+                <Button variant="destructive" className="rounded-xl">
+                  Delete Account
+                </Button>
+              </CardContent>
+            </Card>
+          </motion.div>
+        </motion.div>
+      </div>
+    </motion.div>
+  );
+}

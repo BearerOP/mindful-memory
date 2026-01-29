@@ -1,0 +1,133 @@
+// API client for connecting to your Express.js backend
+
+const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
+
+interface ApiOptions {
+  method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
+  body?: unknown;
+  token?: string;
+}
+
+async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T> {
+  const { method = 'GET', body, token } = options;
+
+  const headers: HeadersInit = {
+    'Content-Type': 'application/json',
+  };
+
+  if (token) {
+    headers['Authorization'] = `Bearer ${token}`;
+  }
+
+  const config: RequestInit = {
+    method,
+    headers,
+  };
+
+  if (body) {
+    config.body = JSON.stringify(body);
+  }
+
+  const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ message: 'Request failed' }));
+    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+  }
+
+  return response.json();
+}
+
+// Content types matching your backend
+export const contentTypes = ["image", "video", "article", "audio", "product", "youtube", "social", "link"] as const;
+export type ContentType = typeof contentTypes[number];
+
+export interface Tag {
+  tagId: string;
+  title: string;
+}
+
+export interface Content {
+  contentId: string;
+  link: string;
+  type: ContentType;
+  title: string;
+  tags: Tag[];
+  createdAt: string;
+  userId?: {
+    username: string;
+  };
+}
+
+export interface SearchResult {
+  contentId: string;
+  title: string;
+  type: ContentType;
+  link: string;
+  tags: Tag[];
+  score?: number;
+}
+
+// Auth API
+export const authApi = {
+  register: (username: string, password: string) =>
+    apiCall<{ message: string }>('/v1/user/register', {
+      method: 'POST',
+      body: { username, password },
+    }),
+
+  login: (username: string, password: string) =>
+    apiCall<{ message: string; token: string }>('/v1/user/login', {
+      method: 'POST',
+      body: { username, password },
+    }),
+};
+
+// Content API
+export const contentApi = {
+  getAll: (token: string) =>
+    apiCall<{ allContent: Content[] }>('/v1/content', { token }),
+
+  create: (content: Omit<Content, 'userId'>, token: string) =>
+    apiCall<{ content: Content }>('/v1/content', {
+      method: 'POST',
+      body: content,
+      token,
+    }),
+
+  update: (content: Content, token: string) =>
+    apiCall<{ message: string; updatedContent: Content }>('/v1/content', {
+      method: 'PUT',
+      body: content,
+      token,
+    }),
+
+  delete: (contentId: string, token: string) =>
+    apiCall<{ message: string }>('/v1/content', {
+      method: 'DELETE',
+      body: { contentId },
+      token,
+    }),
+
+  search: (query: string, token: string) =>
+    apiCall<{ search: SearchResult[] }>('/v1/content/search', {
+      method: 'POST',
+      body: { search: query },
+      token,
+    }),
+};
+
+// Brain/Share API
+export const brainApi = {
+  toggleShare: (share: boolean, token: string) =>
+    apiCall<{ message: string; link?: string }>('/v1/brain/share', {
+      method: 'POST',
+      body: { share },
+      token,
+    }),
+
+  getShared: (shareLink: string) =>
+    apiCall<{ content: Content[]; shareLink: string }>(`/v1/brain/${shareLink}`),
+};
+
+export { apiCall };
