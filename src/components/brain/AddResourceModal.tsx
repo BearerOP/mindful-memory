@@ -19,11 +19,13 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { useToast } from '@/hooks/use-toast';
-import { contentTypes, ContentType } from '@/lib/api';
+import { contentTypes, ContentType, contentApi } from '@/lib/api';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface AddResourceModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  onSuccess?: () => void;
 }
 
 interface AnalyzedResource {
@@ -32,8 +34,9 @@ interface AnalyzedResource {
   suggestedTags: string[];
 }
 
-export function AddResourceModal({ open, onOpenChange }: AddResourceModalProps) {
+export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceModalProps) {
   const { toast } = useToast();
+  const { getToken, expressToken } = useAuth();
   const [url, setUrl] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [analyzed, setAnalyzed] = useState<AnalyzedResource | null>(null);
@@ -106,31 +109,43 @@ export function AddResourceModal({ open, onOpenChange }: AddResourceModalProps) 
       return;
     }
 
+    const token = getToken();
+    if (!token) {
+      toast({
+        title: 'Not authenticated',
+        description: 'Please sign in to save resources.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
     setIsSaving(true);
 
     try {
-      // TODO: Connect to your Express backend
-      // await contentApi.create({
-      //   link: url,
-      //   type,
-      //   title,
-      //   tags: tags.map((t, i) => ({ tagId: `tag-${i}`, title: t })),
-      //   contentId: crypto.randomUUID(),
-      //   createdAt: new Date().toISOString(),
-      // }, token);
-
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      await contentApi.create(
+        {
+          link: url,
+          type,
+          title,
+          tags: tags.map((t, i) => ({ tagId: `tag-${i}`, title: t })),
+          contentId: crypto.randomUUID(),
+          createdAt: new Date().toISOString(),
+        },
+        token
+      );
 
       toast({
         title: 'Resource saved!',
         description: 'Your resource has been added to your brain.',
       });
 
+      onSuccess?.();
       handleClose();
     } catch (error) {
+      console.error('Failed to save resource:', error);
       toast({
         title: 'Failed to save',
-        description: 'Could not save the resource. Please try again.',
+        description: error instanceof Error ? error.message : 'Could not save the resource. Please try again.',
         variant: 'destructive',
       });
     } finally {

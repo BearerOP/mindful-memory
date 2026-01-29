@@ -81,6 +81,13 @@ export const authApi = {
       method: 'POST',
       body: { username, password },
     }),
+
+  // Sync Supabase user with Express backend
+  supabaseAuth: (email: string, supabaseId: string) =>
+    apiCall<{ token: string }>('/v1/user/supabase-auth', {
+      method: 'POST',
+      body: { email, supabaseId },
+    }),
 };
 
 // Content API

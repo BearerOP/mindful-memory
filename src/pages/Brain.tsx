@@ -10,6 +10,7 @@ import { ContentGrid } from '@/components/brain/ContentGrid';
 import { AddResourceModal } from '@/components/brain/AddResourceModal';
 import { FilterBar } from '@/components/brain/FilterBar';
 import { useToast } from '@/hooks/use-toast';
+import { useQueryClient } from '@tanstack/react-query';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -30,10 +31,16 @@ export default function Brain() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
+
+  const handleAddSuccess = () => {
+    // Invalidate content query to refetch
+    queryClient.invalidateQueries({ queryKey: ['content'] });
+  };
 
   const handleSignOut = async () => {
     try {
@@ -181,6 +188,7 @@ export default function Brain() {
       <AddResourceModal
         open={isAddModalOpen}
         onOpenChange={setIsAddModalOpen}
+        onSuccess={handleAddSuccess}
       />
     </motion.div>
   );

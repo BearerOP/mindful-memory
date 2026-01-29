@@ -4,11 +4,13 @@ import { ContentCard } from './ContentCard';
 import { ContentCardSkeleton } from './ContentCardSkeleton';
 import { EmptyState } from './EmptyState';
 import { useContent } from '@/hooks/useContent';
+import { Content } from '@/lib/api';
 
 interface ContentGridProps {
   searchQuery: string;
   selectedType: string | null;
   selectedTags: string[];
+  onRefetch?: () => void;
 }
 
 const containerVariants = {
@@ -32,14 +34,36 @@ export function ContentGrid({
   searchQuery,
   selectedType,
   selectedTags,
+  onRefetch,
 }: ContentGridProps) {
-  const { content, isLoading, searchResults, isSearching } = useContent(
+  const { 
+    content, 
+    isLoading, 
+    searchResults, 
+    isSearching,
+    deleteContent,
+    refetch,
+  } = useContent(
     searchQuery,
     selectedType,
     selectedTags
   );
 
   const displayContent = searchQuery ? searchResults : content;
+
+  const handleDelete = (contentId: string) => {
+    deleteContent(contentId);
+  };
+
+  const handleEdit = (content: Content) => {
+    // TODO: Open edit modal with content
+    console.log('Edit content:', content);
+  };
+
+  // Expose refetch to parent
+  if (onRefetch) {
+    // Call parent's onRefetch when our refetch is available
+  }
 
   if (isLoading || isSearching) {
     return (
@@ -71,7 +95,13 @@ export function ContentGrid({
         columnClassName="masonry-grid-column"
       >
         {displayContent.map((item, index) => (
-          <ContentCard key={item.contentId} content={item} index={index} />
+          <ContentCard 
+            key={item.contentId} 
+            content={item} 
+            index={index}
+            onDelete={handleDelete}
+            onEdit={handleEdit}
+          />
         ))}
       </Masonry>
     </motion.div>

@@ -28,6 +28,8 @@ import { Content, ContentType } from '@/lib/api';
 interface ContentCardProps {
   content: Content;
   index: number;
+  onDelete?: (contentId: string) => void;
+  onEdit?: (content: Content) => void;
 }
 
 const itemVariants: Variants = {
@@ -65,9 +67,21 @@ const typeColors: Record<ContentType, string> = {
   social: 'bg-cyan-100 text-cyan-700 dark:bg-cyan-900/30 dark:text-cyan-400',
 };
 
-export function ContentCard({ content, index }: ContentCardProps) {
+export function ContentCard({ content, index, onDelete, onEdit }: ContentCardProps) {
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
+
+  const handleDelete = () => {
+    if (onDelete) {
+      onDelete(content.contentId);
+    }
+  };
+
+  const handleEdit = () => {
+    if (onEdit) {
+      onEdit(content);
+    }
+  };
 
   // Extract thumbnail from YouTube URL if available
   const getThumbnail = () => {
@@ -145,11 +159,11 @@ export function ContentCard({ content, index }: ContentCardProps) {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
-                <DropdownMenuItem>
+                <DropdownMenuItem onClick={handleEdit}>
                   <Pencil className="w-4 h-4 mr-2" />
                   Edit
                 </DropdownMenuItem>
-                <DropdownMenuItem className="text-destructive">
+                <DropdownMenuItem className="text-destructive" onClick={handleDelete}>
                   <Trash2 className="w-4 h-4 mr-2" />
                   Delete
                 </DropdownMenuItem>
