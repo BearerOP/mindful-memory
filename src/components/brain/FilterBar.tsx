@@ -1,0 +1,150 @@
+import { motion } from 'framer-motion';
+import {
+  Youtube,
+  FileText,
+  Image,
+  Video,
+  ShoppingBag,
+  Music,
+  Link as LinkIcon,
+  MessageSquare,
+  X,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
+import { contentTypes, ContentType } from '@/lib/api';
+
+interface FilterBarProps {
+  selectedType: string | null;
+  onTypeChange: (type: string | null) => void;
+  selectedTags: string[];
+  onTagsChange: (tags: string[]) => void;
+}
+
+const typeIcons: Record<ContentType, React.ReactNode> = {
+  youtube: <Youtube className="w-4 h-4" />,
+  article: <FileText className="w-4 h-4" />,
+  image: <Image className="w-4 h-4" />,
+  video: <Video className="w-4 h-4" />,
+  product: <ShoppingBag className="w-4 h-4" />,
+  audio: <Music className="w-4 h-4" />,
+  link: <LinkIcon className="w-4 h-4" />,
+  social: <MessageSquare className="w-4 h-4" />,
+};
+
+export function FilterBar({
+  selectedType,
+  onTypeChange,
+  selectedTags,
+  onTagsChange,
+}: FilterBarProps) {
+  const handleTypeClick = (type: string) => {
+    if (selectedType === type) {
+      onTypeChange(null);
+    } else {
+      onTypeChange(type);
+    }
+  };
+
+  const removeTag = (tag: string) => {
+    onTagsChange(selectedTags.filter((t) => t !== tag));
+  };
+
+  const clearAll = () => {
+    onTypeChange(null);
+    onTagsChange([]);
+  };
+
+  const hasFilters = selectedType || selectedTags.length > 0;
+
+  return (
+    <motion.div
+      className="mb-6"
+      initial={{ opacity: 0, y: -10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+    >
+      {/* Type Filters */}
+      <div className="flex flex-wrap items-center gap-2 mb-3">
+        <span className="text-sm text-muted-foreground mr-2">Filter by:</span>
+        {contentTypes.map((type) => (
+          <motion.div
+            key={type}
+            whileHover={{ scale: 1.05 }}
+            whileTap={{ scale: 0.95 }}
+          >
+            <Button
+              variant={selectedType === type ? 'default' : 'outline'}
+              size="sm"
+              className={`rounded-xl h-8 gap-1.5 ${
+                selectedType === type
+                  ? 'glow-purple'
+                  : 'glass hover:bg-primary/10'
+              }`}
+              onClick={() => handleTypeClick(type)}
+            >
+              {typeIcons[type]}
+              <span className="capitalize">{type}</span>
+            </Button>
+          </motion.div>
+        ))}
+      </div>
+
+      {/* Active Filters */}
+      {hasFilters && (
+        <motion.div
+          className="flex flex-wrap items-center gap-2"
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: 'auto' }}
+          exit={{ opacity: 0, height: 0 }}
+        >
+          <span className="text-sm text-muted-foreground">Active:</span>
+          
+          {selectedType && (
+            <Badge
+              variant="secondary"
+              className="gap-1 pr-1 bg-primary/10 text-primary"
+            >
+              <span className="capitalize">{selectedType}</span>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 hover:bg-transparent"
+                onClick={() => onTypeChange(null)}
+              >
+                <X className="w-3 h-3" />
+              </Button>
+            </Badge>
+          )}
+
+          {selectedTags.map((tag) => (
+            <Badge
+              key={tag}
+              variant="secondary"
+              className="gap-1 pr-1 bg-lavender/50"
+            >
+              {tag}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="h-4 w-4 p-0 hover:bg-transparent"
+                onClick={() => removeTag(tag)}
+              >
+                <X className="w-3 h-3" />
+              </Button>
+            </Badge>
+          ))}
+
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-muted-foreground hover:text-foreground h-7"
+            onClick={clearAll}
+          >
+            Clear all
+          </Button>
+        </motion.div>
+      )}
+    </motion.div>
+  );
+}
