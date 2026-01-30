@@ -21,6 +21,7 @@ import {
 import { useToast } from '@/hooks/use-toast';
 import { contentTypes, ContentType, contentApi } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
+import { supabase } from '@/integrations/supabase/client';
 
 interface AddResourceModalProps {
   open: boolean;
@@ -68,26 +69,16 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
     setIsAnalyzing(true);
 
     try {
-      // Call the AI-powered edge function
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/analyze-url`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
-          },
-          body: JSON.stringify({ url: url.trim() }),
-        }
-      );
+      // Call the AI-powered edge function using Supabase client
+      const { data, error } = await supabase.functions.invoke('analyze-url', {
+        body: { url: url.trim() },
+      });
 
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to analyze URL');
+      if (error) {
+        throw new Error(error.message || 'Failed to analyze URL');
       }
 
-      if (data.success && data.analysis) {
+      if (data?.success && data?.analysis) {
         const result: AnalyzedResource = {
           title: data.analysis.title,
           type: data.analysis.type as ContentType,
@@ -99,7 +90,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
         setType(result.type);
         setTags(result.suggestedTags);
       } else {
-        throw new Error('Invalid response from analysis');
+        throw new Error(data?.error || 'Invalid response from analysis');
       }
     } catch (error) {
       console.error('URL analysis failed:', error);
