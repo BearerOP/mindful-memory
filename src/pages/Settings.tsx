@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
-import { FloatingBubbles } from '@/components/ui/FloatingBubbles';
+
 import { useAuth } from '@/contexts/AuthContext';
 
 const containerVariants = {
@@ -33,7 +33,7 @@ export default function Settings() {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
-      <FloatingBubbles />
+      {/* <FloatingBubbles /> */}
 
       <div className="container mx-auto px-4 py-8 relative z-10 max-w-2xl">
         {/* Back Button */}

@@ -1,6 +1,5 @@
 // Quick utility to test backend connectivity
-const API_BASE_URL = 'https://collenchymatous-trena-unfoolishly.ngrok-free.app';
-
+const API_BASE_URL = 'http://localhost:3000';
 export async function testBackendConnection(): Promise<{
   success: boolean;
   url: string;

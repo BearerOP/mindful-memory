@@ -57,18 +57,18 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        // Custom Second Brain colors
-        lavender: {
-          DEFAULT: "hsl(var(--lavender))",
-          soft: "hsl(var(--lavender-soft))",
-          deep: "hsl(var(--lavender-deep))",
+        // Custom Second Brain colors - Earthy
+        earth: {
+          DEFAULT: "hsl(var(--earth))",
+          light: "hsl(var(--earth-light))",
+          dark: "hsl(var(--earth-dark))",
         },
-        peach: {
-          DEFAULT: "hsl(var(--peach))",
-          soft: "hsl(var(--peach-soft))",
+        sand: {
+          DEFAULT: "hsl(var(--sand))",
+          light: "hsl(var(--sand-light))",
+          dark: "hsl(var(--sand-dark))",
         },
         cream: "hsl(var(--cream))",
-        "purple-glow": "hsl(var(--purple-glow))",
       },
       borderRadius: {
         lg: "var(--radius)",
@@ -159,9 +159,9 @@ export default {
         pulse: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
       },
       boxShadow: {
-        glow: "0 0 40px -10px hsl(var(--purple-glow) / 0.4)",
-        soft: "0 4px 6px -1px hsl(270 50% 50% / 0.1), 0 2px 4px -2px hsl(270 50% 50% / 0.1)",
-        glass: "0 8px 32px 0 hsl(270 50% 50% / 0.1)",
+        glow: "0 0 40px -10px hsl(var(--earth) / 0.4)",
+        soft: "0 4px 6px -1px hsl(35 18% 49% / 0.1), 0 2px 4px -2px hsl(35 18% 49% / 0.1)",
+        glass: "0 8px 32px 0 hsl(35 18% 49% / 0.1)",
       },
       backdropBlur: {
         xs: "2px",

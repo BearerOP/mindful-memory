@@ -187,11 +187,10 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="glass-card border-0 shadow-glass sm:max-w-lg">
-        <DialogHeader>
-          <DialogTitle className="text-xl font-semibold flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" />
-            Add Resource
+      <DialogContent className="bg-[#fcfaf8] border-border/50 shadow-2xl sm:max-w-md rounded-[2rem] p-8">
+        <DialogHeader className="mb-2">
+          <DialogTitle className="text-2xl font-serif text-center w-full text-foreground">
+            Capture new resource
           </DialogTitle>
         </DialogHeader>
 
@@ -208,7 +207,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                   placeholder="https://..."
                   value={url}
                   onChange={(e) => setUrl(e.target.value)}
-                  className="pl-10 rounded-xl"
+                  className="pl-10 rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
                   onKeyDown={(e) => e.key === 'Enter' && analyzeUrl()}
                 />
               </div>
@@ -255,7 +254,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                         id="title"
                         value={title}
                         onChange={(e) => setTitle(e.target.value)}
-                        className="rounded-xl"
+                        className="rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
                       />
                     </div>
 
@@ -284,7 +283,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                           <Badge
                             key={tag}
                             variant="secondary"
-                            className="gap-1 pr-1 bg-lavender/50"
+                            className="gap-1 pr-1 bg-sand/50 text-earth-dark hover:bg-sand rounded-full"
                           >
                             {tag}
                             <Button
@@ -303,7 +302,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                           placeholder="Add a tag..."
                           value={newTag}
                           onChange={(e) => setNewTag(e.target.value)}
-                          className="rounded-xl"
+                          className="rounded-xl h-11 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
                           onKeyDown={(e) => e.key === 'Enter' && addTag()}
                         />
                         <Button
@@ -339,7 +338,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
               <Button
                 onClick={handleSave}
                 disabled={isSaving}
-                className="flex-1 rounded-xl glow-purple"
+                className="flex-1 rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
               >
                 {isSaving ? (
                   <Loader2 className="w-4 h-4 animate-spin mr-2" />
@@ -365,11 +364,11 @@ function detectTypeFromUrl(url: string): ContentType {
     return 'video';
   }
   if (lowercaseUrl.includes('twitter.com') || lowercaseUrl.includes('x.com') ||
-      lowercaseUrl.includes('linkedin.com') || lowercaseUrl.includes('instagram.com')) {
+    lowercaseUrl.includes('linkedin.com') || lowercaseUrl.includes('instagram.com')) {
     return 'social';
   }
   if (lowercaseUrl.includes('amazon.') || lowercaseUrl.includes('shopify') ||
-      lowercaseUrl.includes('etsy.com') || lowercaseUrl.includes('ebay.')) {
+    lowercaseUrl.includes('etsy.com') || lowercaseUrl.includes('ebay.')) {
     return 'product';
   }
   if (lowercaseUrl.includes('spotify.com') || lowercaseUrl.includes('soundcloud.com')) {
@@ -379,7 +378,7 @@ function detectTypeFromUrl(url: string): ContentType {
     return 'image';
   }
   if (lowercaseUrl.includes('medium.com') || lowercaseUrl.includes('substack.com') ||
-      lowercaseUrl.includes('dev.to') || lowercaseUrl.includes('blog')) {
+    lowercaseUrl.includes('dev.to') || lowercaseUrl.includes('blog')) {
     return 'article';
   }
 
@@ -390,7 +389,7 @@ function extractTitleFromUrl(url: string): string {
   try {
     const urlObj = new URL(url);
     const pathname = urlObj.pathname;
-    
+
     // Extract last segment and clean it up
     const segments = pathname.split('/').filter(Boolean);
     if (segments.length > 0) {
@@ -400,7 +399,7 @@ function extractTitleFromUrl(url: string): string {
         .replace(/\.\w+$/, '')
         .replace(/\b\w/g, (l) => l.toUpperCase());
     }
-    
+
     return urlObj.hostname.replace('www.', '');
   } catch {
     return 'Untitled Resource';

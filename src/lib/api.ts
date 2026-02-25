@@ -1,6 +1,6 @@
 // API client for connecting to your Express.js backend
 // Using ngrok URL for testing - replace with production URL when deploying
-const API_BASE_URL = 'https://collenchymatous-trena-unfoolishly.ngrok-free.app';
+const API_BASE_URL = 'http://localhost:3000';
 console.log('API_BASE_URL configured as:', API_BASE_URL);
 
 interface ApiOptions {

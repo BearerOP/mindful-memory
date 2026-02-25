@@ -1,11 +1,11 @@
 import { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Search, LogOut, Share2, Settings } from 'lucide-react';
+import { Plus, Search, LogOut, Share2, Settings, Brain as BrainIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
-import { FloatingBubbles } from '@/components/ui/FloatingBubbles';
+
 import { ContentGrid } from '@/components/brain/ContentGrid';
 import { AddResourceModal } from '@/components/brain/AddResourceModal';
 import { FilterBar } from '@/components/brain/FilterBar';
@@ -67,7 +67,7 @@ export default function Brain() {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
-      <FloatingBubbles />
+      {/* <FloatingBubbles /> */}
 
       {/* Header */}
       <motion.header
@@ -83,10 +83,10 @@ export default function Brain() {
               className="flex items-center gap-3"
               whileHover={{ scale: 1.02 }}
             >
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
-                <span className="text-xl">🧠</span>
+              <div className="w-10 h-10 rounded-xl bg-earth flex items-center justify-center shadow-sm border border-border/50">
+                <BrainIcon className="w-5 h-5 text-white" />
               </div>
-              <span className="font-semibold text-lg hidden sm:block">
+              <span className="font-serif text-xl hidden sm:block">
                 Second Brain
               </span>
             </motion.div>
@@ -103,7 +103,7 @@ export default function Brain() {
                   placeholder="Search your brain... (e.g., 'that productivity video')"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-11 rounded-xl bg-background/50"
+                  className="pl-10 h-11 rounded-full bg-white border border-border/50 shadow-sm focus-visible:ring-earth/30"
                 />
               </div>
             </form>
@@ -177,7 +177,7 @@ export default function Brain() {
       >
         <Button
           size="lg"
-          className="w-14 h-14 rounded-full shadow-glow hover:scale-110 transition-transform"
+          className="w-14 h-14 rounded-full bg-earth-dark hover:bg-earth shadow-glow hover:scale-110 transition-transform text-white"
           onClick={() => setIsAddModalOpen(true)}
         >
           <Plus className="w-6 h-6" />

@@ -2,121 +2,117 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Second Brain - Purple/Lavender Design System */
+/* Second Brain - Earthy Beige System */
 /* All colors MUST be HSL */
 
 @layer base {
   :root {
-    /* Dreamy Purple/Lavender Theme */
-    --background: 270 30% 98%;
-    --foreground: 270 50% 15%;
+    /* Dreamy Earthy Theme */
+    --background: 38 45% 96%;
+    --foreground: 0 0% 23%;
 
-    --card: 270 40% 99%;
-    --card-foreground: 270 50% 15%;
+    --card: 38 45% 98%;
+    --card-foreground: 0 0% 23%;
 
-    --popover: 270 40% 99%;
-    --popover-foreground: 270 50% 15%;
+    --popover: 38 45% 98%;
+    --popover-foreground: 0 0% 23%;
 
-    /* Primary: Deep Lavender */
-    --primary: 270 60% 60%;
-    --primary-foreground: 0 0% 100%;
+    --primary: 35 18% 49%;
+    --primary-foreground: 38 45% 98%;
 
-    /* Secondary: Soft Peach */
-    --secondary: 20 70% 92%;
-    --secondary-foreground: 270 50% 25%;
+    --secondary: 40 25% 87%;
+    --secondary-foreground: 0 0% 23%;
 
-    /* Muted: Soft lavender gray */
-    --muted: 270 20% 94%;
-    --muted-foreground: 270 15% 45%;
+    --muted: 40 20% 90%;
+    --muted-foreground: 0 0% 45%;
 
-    /* Accent: Warm peach */
-    --accent: 25 80% 85%;
-    --accent-foreground: 270 50% 20%;
+    --accent: 40 25% 87%;
+    --accent-foreground: 0 0% 23%;
 
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 270 25% 88%;
-    --input: 270 25% 88%;
-    --ring: 270 60% 60%;
+    --border: 40 20% 85%;
+    --input: 40 20% 85%;
+    --ring: 35 18% 49%;
 
     --radius: 1rem;
 
     /* Custom Second Brain Colors */
-    --lavender: 270 60% 85%;
-    --lavender-soft: 270 40% 95%;
-    --lavender-deep: 270 55% 50%;
-    --peach: 25 80% 88%;
-    --peach-soft: 25 60% 95%;
-    --cream: 40 40% 97%;
-    --purple-glow: 270 80% 70%;
+    --earth: 35 18% 49%;
+    --earth-light: 35 20% 65%;
+    --earth-dark: 35 25% 35%;
+    --sand: 40 25% 87%;
+    --sand-light: 40 30% 93%;
+    --sand-dark: 40 20% 75%;
+    --cream: 38 45% 96%;
     
     /* Glassmorphism */
-    --glass-bg: 270 40% 99% / 0.7;
-    --glass-border: 270 30% 90% / 0.5;
+    --glass-bg: 38 45% 98% / 0.7;
+    --glass-border: 40 25% 87% / 0.5;
 
-    /* Sidebar - matching theme */
-    --sidebar-background: 270 30% 97%;
-    --sidebar-foreground: 270 40% 25%;
-    --sidebar-primary: 270 55% 50%;
+    /* Sidebar - testing with theme */
+    --sidebar-background: 38 45% 96%;
+    --sidebar-foreground: 0 0% 23%;
+    --sidebar-primary: 35 18% 49%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 270 30% 92%;
-    --sidebar-accent-foreground: 270 50% 20%;
-    --sidebar-border: 270 25% 88%;
-    --sidebar-ring: 270 60% 60%;
+    --sidebar-accent: 40 25% 87%;
+    --sidebar-accent-foreground: 0 0% 20%;
+    --sidebar-border: 40 20% 85%;
+    --sidebar-ring: 35 18% 49%;
   }
 
   .dark {
-    --background: 270 30% 8%;
-    --foreground: 270 20% 95%;
+    --background: 35 10% 12%;
+    --foreground: 38 20% 90%;
 
-    --card: 270 25% 12%;
-    --card-foreground: 270 20% 95%;
+    --card: 35 15% 15%;
+    --card-foreground: 38 20% 90%;
 
-    --popover: 270 25% 12%;
-    --popover-foreground: 270 20% 95%;
+    --popover: 35 15% 15%;
+    --popover-foreground: 38 20% 90%;
 
-    --primary: 270 60% 65%;
-    --primary-foreground: 270 50% 10%;
+    --primary: 35 20% 65%;
+    --primary-foreground: 35 10% 12%;
 
-    --secondary: 270 20% 18%;
-    --secondary-foreground: 270 20% 90%;
+    --secondary: 35 15% 25%;
+    --secondary-foreground: 38 20% 90%;
 
-    --muted: 270 20% 18%;
-    --muted-foreground: 270 15% 60%;
+    --muted: 35 15% 25%;
+    --muted-foreground: 38 10% 60%;
 
-    --accent: 25 50% 25%;
-    --accent-foreground: 25 60% 90%;
+    --accent: 35 20% 20%;
+    --accent-foreground: 38 30% 85%;
 
     --destructive: 0 62% 30%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 270 20% 20%;
-    --input: 270 20% 20%;
-    --ring: 270 60% 65%;
+    --border: 35 15% 25%;
+    --input: 35 15% 25%;
+    --ring: 35 20% 65%;
 
     /* Custom Second Brain Colors - Dark */
-    --lavender: 270 40% 30%;
-    --lavender-soft: 270 30% 15%;
-    --lavender-deep: 270 55% 60%;
-    --peach: 25 40% 25%;
-    --peach-soft: 25 30% 15%;
-    --cream: 40 20% 12%;
-    --purple-glow: 270 70% 55%;
+    --earth: 35 20% 65%;
+    --earth-light: 35 30% 75%;
+    --earth-dark: 35 25% 45%;
+    --sand: 35 15% 25%;
+    --sand-light: 35 20% 30%;
+    --sand-dark: 35 10% 18%;
+    --cream: 35 10% 12%;
     
     /* Glassmorphism - Dark */
-    --glass-bg: 270 25% 12% / 0.8;
-    --glass-border: 270 20% 25% / 0.5;
+    --glass-bg: 35 15% 15% / 0.8;
+    --glass-border: 35 15% 25% / 0.5;
 
     /* Sidebar - Dark */
-    --sidebar-background: 270 25% 10%;
-    --sidebar-foreground: 270 20% 90%;
-    --sidebar-primary: 270 60% 65%;
-    --sidebar-primary-foreground: 270 50% 10%;
-    --sidebar-accent: 270 20% 18%;
-    --sidebar-accent-foreground: 270 20% 90%;
-    --sidebar-border: 270 20% 20%;
-    --sidebar-ring: 270 60% 65%;
+    --sidebar-background: 35 10% 10%;
+    --sidebar-foreground: 38 20% 90%;
+    --sidebar-primary: 35 20% 65%;
+    --sidebar-primary-foreground: 35 10% 12%;
+    --sidebar-accent: 35 15% 25%;
+    --sidebar-accent-foreground: 38 20% 90%;
+    --sidebar-border: 35 15% 25%;
+    --sidebar-ring: 35 20% 65%;
   }
 }
 
@@ -141,28 +137,27 @@
     @apply bg-card/80 backdrop-blur-lg border border-border/50 shadow-lg rounded-2xl;
   }
 
-  /* Gradient backgrounds */
+  /* Solid backgrounds */
   .bg-gradient-lavender {
     background: linear-gradient(
       135deg,
-      hsl(270 60% 95%) 0%,
-      hsl(270 40% 97%) 50%,
-      hsl(25 60% 95%) 100%
+      hsl(var(--sand-light)) 0%,
+      hsl(var(--cream)) 50%,
+      hsl(var(--sand)) 100%
     );
   }
 
   .bg-gradient-hero {
     background: linear-gradient(
       180deg,
-      hsl(270 50% 97%) 0%,
-      hsl(270 30% 98%) 50%,
-      hsl(25 50% 96%) 100%
+      hsl(var(--background)) 0%,
+      hsl(var(--sand-light)) 100%
     );
   }
 
-  /* Soft glow effects */
+  /* Soft shadow wrapper */
   .glow-purple {
-    box-shadow: 0 0 40px -10px hsl(270 80% 70% / 0.4);
+    box-shadow: 0 0 40px -10px hsl(var(--earth) / 0.2);
   }
 
   .glow-soft {

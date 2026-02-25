@@ -117,19 +117,18 @@ export function ContentCard({ content, index, onDelete, onEdit }: ContentCardPro
       whileHover={{ y: -4 }}
       transition={{ type: 'spring', stiffness: 300 }}
     >
-      <Card className="glass-card overflow-hidden group hover:shadow-glow transition-all duration-300">
+      <Card className="bg-white/80 backdrop-blur-sm border-border/50 shadow-sm rounded-3xl overflow-hidden group hover:shadow-md transition-all duration-300 p-2">
         {/* Thumbnail */}
         {thumbnail && !imageError && (
-          <div className="relative aspect-video overflow-hidden bg-muted">
+          <div className="relative aspect-video overflow-hidden bg-muted rounded-2xl mb-3">
             {!imageLoaded && (
               <div className="absolute inset-0 shimmer" />
             )}
             <motion.img
               src={thumbnail}
               alt={content.title}
-              className={`w-full h-full object-cover transition-all duration-500 ${
-                imageLoaded ? 'blur-in' : 'opacity-0'
-              }`}
+              className={`w-full h-full object-cover transition-all duration-500 ${imageLoaded ? 'blur-in' : 'opacity-0'
+                }`}
               onLoad={() => setImageLoaded(true)}
               onError={() => setImageError(true)}
             />
@@ -137,15 +136,14 @@ export function ContentCard({ content, index, onDelete, onEdit }: ContentCardPro
         )}
 
         {/* Content */}
-        <div className="p-4">
+        <div className="p-3">
           {/* Type Badge & Actions */}
           <div className="flex items-center justify-between mb-3">
             <Badge
               variant="secondary"
-              className={`${typeColors[content.type]} font-medium`}
+              className={`${typeColors[content.type]} text-[10px] font-bold uppercase tracking-wider px-2 py-0.5`}
             >
-              {typeIcons[content.type]}
-              <span className="ml-1.5 capitalize">{content.type}</span>
+              {content.type}
             </Badge>
 
             <DropdownMenu>
@@ -172,7 +170,7 @@ export function ContentCard({ content, index, onDelete, onEdit }: ContentCardPro
           </div>
 
           {/* Title */}
-          <h3 className="font-semibold text-base mb-2 line-clamp-2 group-hover:text-primary transition-colors">
+          <h3 className="font-serif text-xl leading-tight mb-3 line-clamp-3 group-hover:text-earth-dark transition-colors">
             {content.title}
           </h3>
 
@@ -183,7 +181,7 @@ export function ContentCard({ content, index, onDelete, onEdit }: ContentCardPro
                 <Badge
                   key={tag.tagId}
                   variant="outline"
-                  className="text-xs px-2 py-0.5 bg-lavender-soft/50"
+                  className="text-[10px] font-medium px-2 py-0.5 bg-sand/30 border-sand text-earth-dark rounded-full"
                 >
                   {tag.title}
                 </Badge>
@@ -191,7 +189,7 @@ export function ContentCard({ content, index, onDelete, onEdit }: ContentCardPro
               {content.tags.length > 3 && (
                 <Badge
                   variant="outline"
-                  className="text-xs px-2 py-0.5 bg-lavender-soft/50"
+                  className="text-[10px] font-medium px-2 py-0.5 bg-sand/30 border-sand text-earth-dark rounded-full"
                 >
                   +{content.tags.length - 3}
                 </Badge>
@@ -200,13 +198,13 @@ export function ContentCard({ content, index, onDelete, onEdit }: ContentCardPro
           )}
 
           {/* Footer */}
-          <div className="flex items-center justify-between text-xs text-muted-foreground">
-            <span>{formatDate(content.createdAt)}</span>
+          <div className="flex items-center justify-between text-xs text-muted-foreground mt-4">
+            <span className="font-medium text-foreground/60">{formatDate(content.createdAt)}</span>
             <a
               href={content.link}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center gap-1 hover:text-primary transition-colors"
+              className="flex items-center gap-1 hover:text-earth transition-colors font-medium border-b border-transparent hover:border-earth object-contain"
             >
               Open <ExternalLink className="w-3 h-3" />
             </a>

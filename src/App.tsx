@@ -11,6 +11,7 @@ import Brain from "./pages/Brain";
 import Settings from "./pages/Settings";
 import SharedBrain from "./pages/SharedBrain";
 import NotFound from "./pages/NotFound";
+import AuthCallback from "./pages/AuthCallback";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -48,6 +49,7 @@ const App = () => (
               }
             />
             <Route path="/shared/:shareLink" element={<SharedBrain />} />
+            <Route path="/auth-callback" element={<AuthCallback />} />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

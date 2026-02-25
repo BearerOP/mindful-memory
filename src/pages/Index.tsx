@@ -1,6 +1,9 @@
 import { motion } from 'framer-motion';
 import { Hero } from '@/components/landing/Hero';
-import { FloatingBubbles } from '@/components/ui/FloatingBubbles';
+import { Features } from '@/components/landing/Features';
+import { Pricing } from '@/components/landing/Pricing';
+import { FAQ } from '@/components/landing/FAQ';
+import { Footer } from '@/components/landing/Footer';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 import { useEffect, useState } from 'react';
@@ -58,20 +61,18 @@ const Index = () => {
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
     >
-      <FloatingBubbles />
-      
+
       {/* Backend Status Indicator */}
-      <div className="fixed bottom-4 right-4 z-50">
+      {/* <div className="fixed bottom-4 right-4 z-50">
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs font-medium shadow-lg ${
-            backendStatus.checking
+          className={`flex items-center gap-2 px-3 py-2 rounded-full text-xs font-medium shadow-lg ${backendStatus.checking
               ? 'bg-muted text-muted-foreground'
               : backendStatus.success
-              ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
-              : 'bg-destructive/10 text-destructive'
-          }`}
+                ? 'bg-green-100 text-green-800 dark:bg-green-900/30 dark:text-green-400'
+                : 'bg-destructive/10 text-destructive'
+            }`}
         >
           {backendStatus.checking ? (
             <>
@@ -90,9 +91,13 @@ const Index = () => {
             </>
           )}
         </motion.div>
-      </div>
-      
+      </div> */}
+
       <Hero />
+      <Features />
+      <Pricing />
+      <FAQ />
+      <Footer />
     </motion.div>
   );
 };

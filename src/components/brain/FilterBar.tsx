@@ -76,11 +76,10 @@ export function FilterBar({
             <Button
               variant={selectedType === type ? 'default' : 'outline'}
               size="sm"
-              className={`rounded-xl h-8 gap-1.5 ${
-                selectedType === type
-                  ? 'glow-purple'
-                  : 'glass hover:bg-primary/10'
-              }`}
+              className={`rounded-full h-9 px-4 gap-2 border-border/50 text-xs font-medium transition-all ${selectedType === type
+                  ? 'bg-earth shadow-md text-white hover:bg-earth-dark'
+                  : 'bg-white shadow-sm text-foreground/70 hover:bg-earth/5 hover:text-earth hover:border-earth/30'
+                }`}
               onClick={() => handleTypeClick(type)}
             >
               {typeIcons[type]}
@@ -99,11 +98,11 @@ export function FilterBar({
           exit={{ opacity: 0, height: 0 }}
         >
           <span className="text-sm text-muted-foreground">Active:</span>
-          
+
           {selectedType && (
             <Badge
               variant="secondary"
-              className="gap-1 pr-1 bg-primary/10 text-primary"
+              className="gap-1 pl-2 pr-1 h-7 rounded-full bg-earth/10 hover:bg-earth/20 text-earth-dark border-0"
             >
               <span className="capitalize">{selectedType}</span>
               <Button
@@ -121,7 +120,7 @@ export function FilterBar({
             <Badge
               key={tag}
               variant="secondary"
-              className="gap-1 pr-1 bg-lavender/50"
+              className="gap-1 pl-2 pr-1 h-7 rounded-full bg-sand/50 hover:bg-sand text-foreground/80 border border-border/50"
             >
               {tag}
               <Button
