@@ -90,7 +90,7 @@ export function Hero() {
             className="text-5xl md:text-7xl lg:text-[5.5rem] font-serif text-foreground leading-[1.1] mb-8"
           >
             Your digital mind,<br />
-            <span className="text-earth italic font-light tracking-tight">beautifully organized.</span>
+            <span className="text-earth italic font-highlight font-[1000] tracking-tight">beautifully organized.</span>
           </motion.h1>
 
           <motion.p

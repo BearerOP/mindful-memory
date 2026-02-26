@@ -2,6 +2,13 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face {
+  font-family: 'HouseOfMontagueDEMO';
+  src: url('/fonts/HouseOfMontagueDEMO.otf') format('opentype');
+  font-weight: normal;
+  font-style: normal;
+}
+
 /* Second Brain - Earthy Beige System */
 /* All colors MUST be HSL */
 
@@ -46,7 +53,7 @@
     --sand-light: 40 30% 93%;
     --sand-dark: 40 20% 75%;
     --cream: 38 45% 96%;
-    
+
     /* Glassmorphism */
     --glass-bg: 38 45% 98% / 0.7;
     --glass-border: 40 25% 87% / 0.5;
@@ -99,7 +106,7 @@
     --sand-light: 35 20% 30%;
     --sand-dark: 35 10% 18%;
     --cream: 35 10% 12%;
-    
+
     /* Glassmorphism - Dark */
     --glass-bg: 35 15% 15% / 0.8;
     --glass-border: 35 15% 25% / 0.5;
@@ -128,6 +135,7 @@
 }
 
 @layer utilities {
+
   /* Glassmorphism utility */
   .glass {
     @apply bg-white/70 backdrop-blur-xl border border-white/20 shadow-xl;
@@ -139,20 +147,16 @@
 
   /* Solid backgrounds */
   .bg-gradient-lavender {
-    background: linear-gradient(
-      135deg,
-      hsl(var(--sand-light)) 0%,
-      hsl(var(--cream)) 50%,
-      hsl(var(--sand)) 100%
-    );
+    background: linear-gradient(135deg,
+        hsl(var(--sand-light)) 0%,
+        hsl(var(--cream)) 50%,
+        hsl(var(--sand)) 100%);
   }
 
   .bg-gradient-hero {
-    background: linear-gradient(
-      180deg,
-      hsl(var(--background)) 0%,
-      hsl(var(--sand-light)) 100%
-    );
+    background: linear-gradient(180deg,
+        hsl(var(--background)) 0%,
+        hsl(var(--sand-light)) 100%);
   }
 
   /* Soft shadow wrapper */
@@ -161,7 +165,7 @@
   }
 
   .glow-soft {
-    box-shadow: 
+    box-shadow:
       0 4px 6px -1px hsl(270 50% 50% / 0.1),
       0 2px 4px -2px hsl(270 50% 50% / 0.1),
       0 0 0 1px hsl(270 30% 90% / 0.5);
@@ -174,19 +178,17 @@
 
   .hover-lift:hover {
     @apply -translate-y-1;
-    box-shadow: 
+    box-shadow:
       0 20px 25px -5px hsl(270 50% 50% / 0.1),
       0 8px 10px -6px hsl(270 50% 50% / 0.1);
   }
 
   /* Shimmer animation for skeletons */
   .shimmer {
-    background: linear-gradient(
-      90deg,
-      hsl(270 30% 94%) 0%,
-      hsl(270 40% 97%) 50%,
-      hsl(270 30% 94%) 100%
-    );
+    background: linear-gradient(90deg,
+        hsl(270 30% 94%) 0%,
+        hsl(270 40% 97%) 50%,
+        hsl(270 30% 94%) 100%);
     background-size: 200% 100%;
     animation: shimmer 1.5s ease-in-out infinite;
   }
@@ -195,6 +197,7 @@
     0% {
       background-position: 200% 0;
     }
+
     100% {
       background-position: -200% 0;
     }
@@ -206,9 +209,12 @@
   }
 
   @keyframes float {
-    0%, 100% {
+
+    0%,
+    100% {
       transform: translateY(0px);
     }
+
     50% {
       transform: translateY(-10px);
     }
@@ -224,6 +230,7 @@
       filter: blur(10px);
       opacity: 0;
     }
+
     100% {
       filter: blur(0);
       opacity: 1;

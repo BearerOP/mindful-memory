@@ -67,7 +67,7 @@ export default function SharedBrain() {
 
             <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
           </motion.div>
-          <h1 className="text-2xl font-semibold mb-4">Brain Not Found</h1>
+          <h1 className="text-3xl font-highlight mb-4">Brain Not Found</h1>
           <p className="text-muted-foreground mb-6 max-w-md">{error}</p>
           <Link
             to="/"
@@ -107,7 +107,7 @@ export default function SharedBrain() {
                 <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
               </div>
               <div>
-                <h1 className="font-semibold">Shared Brain</h1>
+                <h1 className="text-3xl font-highlight">Shared Brain</h1>
                 <p className="text-xs text-muted-foreground">
                   {content.length} resources
                 </p>
