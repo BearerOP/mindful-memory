@@ -8,7 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
-import { useToast } from '@/hooks/use-toast';
+import { sileo } from 'sileo';
 import { authApi } from '@/lib/api';
 
 const containerVariants = {
@@ -35,18 +35,13 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const { signInWithGoogle, setToken } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
 
   const handleGoogleSignIn = async () => {
     try {
       setIsLoading(true);
       await signInWithGoogle();
     } catch (error) {
-      toast({
-        title: 'Sign in failed',
-        description: 'Could not sign in with Google. Please try again.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Sign in failed', description: 'Could not sign in with Google. Please try again.' });
     } finally {
       setIsLoading(false);
     }
@@ -55,11 +50,7 @@ export default function Login() {
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !password.trim()) {
-      toast({
-        title: 'Missing fields',
-        description: 'Please enter both username/email and password.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Missing fields', description: 'Please enter both username/email and password.' });
       return;
     }
 
@@ -67,10 +58,7 @@ export default function Login() {
       setIsLoading(true);
       if (isSignUp) {
         await authApi.register(email.trim(), password);
-        toast({
-          title: 'Account created!',
-          description: 'You can now sign in with your credentials.',
-        });
+        sileo.success({ title: 'Account created!', description: 'You can now sign in with your credentials.' });
         setIsSignUp(false);
         setPassword('');
       } else {
@@ -81,11 +69,7 @@ export default function Login() {
         }
       }
     } catch (error: any) {
-      toast({
-        title: 'Authentication failed',
-        description: error.message || 'Please check your credentials and try again.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Authentication failed', description: error.message || 'Please check your credentials and try again.' });
     } finally {
       setIsLoading(false);
     }

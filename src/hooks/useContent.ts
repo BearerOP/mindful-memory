@@ -3,7 +3,7 @@ import { useState, useEffect } from 'react';
 import { Content, contentApi, SearchResult } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDebounce } from './useDebounce';
-import { useToast } from './use-toast';
+import { sileo } from 'sileo';
 
 export function useContent(
   searchQuery: string,
@@ -11,7 +11,6 @@ export function useContent(
   selectedTags: string[]
 ) {
   const { getToken, expressToken } = useAuth();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const debouncedSearch = useDebounce(searchQuery, 300);
   const [searchResults, setSearchResults] = useState<Content[]>([]);
@@ -47,17 +46,10 @@ export function useContent(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast({
-        title: 'Deleted',
-        description: 'Resource has been removed from your brain.',
-      });
+      sileo.success({ title: 'Deleted', description: 'Resource has been removed from your brain.' });
     },
     onError: (error) => {
-      toast({
-        title: 'Delete failed',
-        description: error instanceof Error ? error.message : 'Could not delete the resource.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Delete failed', description: error instanceof Error ? error.message : 'Could not delete the resource.' });
     },
   });
 
@@ -70,17 +62,10 @@ export function useContent(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      toast({
-        title: 'Updated',
-        description: 'Resource has been updated.',
-      });
+      sileo.success({ title: 'Updated', description: 'Resource has been updated.' });
     },
     onError: (error) => {
-      toast({
-        title: 'Update failed',
-        description: error instanceof Error ? error.message : 'Could not update the resource.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Update failed', description: error instanceof Error ? error.message : 'Could not update the resource.' });
     },
   });
 

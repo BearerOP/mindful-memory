@@ -1,25 +1,22 @@
 import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Link as LinkIcon, Loader2, Sparkles, X, Plus } from 'lucide-react';
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
+  Link as LinkIcon, Loader2, Sparkles, X, Plus,
+  ChevronDown, ChevronUp, CheckCircle2, ArrowLeft, Edit3
+} from 'lucide-react';
+import {
+  Dialog, DialogContent, DialogHeader, DialogTitle,
 } from '@/components/ui/dialog';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Badge } from '@/components/ui/badge';
+import { Textarea } from '@/components/ui/textarea';
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
+  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
-import { useToast } from '@/hooks/use-toast';
-import { contentTypes, ContentType, contentApi } from '@/lib/api';
+import { sileo } from 'sileo';
+import { contentTypes, ContentType, contentApi, extractApi, ExtractedMetadata } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 
@@ -29,33 +26,46 @@ interface AddResourceModalProps {
   onSuccess?: () => void;
 }
 
-interface AnalyzedResource {
-  title: string;
-  type: ContentType;
-  suggestedTags: string[];
-}
+type Step = 'input' | 'review' | 'saving';
+
+const SENTINEL_TYPES = ['article', 'blog', 'video', 'image', 'social_post', 'tweet', 'reel',
+  'pdf', 'note', 'product', 'research_paper', 'news', 'podcast', 'other'];
+
+const SENTIMENT_OPTIONS = ['positive', 'negative', 'neutral', 'mixed'];
+const INTENT_OPTIONS = ['educational', 'opinion', 'tutorial', 'news', 'research', 'entertainment', 'promotional', 'other'];
 
 export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceModalProps) {
-  const { toast } = useToast();
-  const { getToken, expressToken } = useAuth();
+  const { getToken } = useAuth();
+
+  // Step state
+  const [step, setStep] = useState<Step>('input');
+
+  // Step 1: Input fields
   const [url, setUrl] = useState('');
+  const [notes, setNotes] = useState('');
+  const [inputTags, setInputTags] = useState<string[]>([]);
+  const [newInputTag, setNewInputTag] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [analyzed, setAnalyzed] = useState<AnalyzedResource | null>(null);
-  const [title, setTitle] = useState('');
-  const [type, setType] = useState<ContentType>('link');
-  const [tags, setTags] = useState<string[]>([]);
+
+  // Step 2: Review/edit metadata
+  const [metadata, setMetadata] = useState<ExtractedMetadata | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [editingKeyPoint, setEditingKeyPoint] = useState<number | null>(null);
+  const [newKeyPoint, setNewKeyPoint] = useState('');
   const [newTag, setNewTag] = useState('');
-  const [isSaving, setIsSaving] = useState(false);
 
   const resetForm = () => {
+    setStep('input');
     setUrl('');
-    setAnalyzed(null);
-    setTitle('');
-    setType('link');
-    setTags([]);
-    setNewTag('');
+    setNotes('');
+    setInputTags([]);
+    setNewInputTag('');
     setIsAnalyzing(false);
-    setIsSaving(false);
+    setMetadata(null);
+    setDetailsOpen(false);
+    setAdvancedOpen(false);
+    setNewTag('');
   };
 
   const handleClose = () => {
@@ -63,235 +73,351 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
     onOpenChange(false);
   };
 
-  const analyzeUrl = async () => {
+  // ─── Step 1: Add input tag ─────────────────────────────────────────────────
+  const addInputTag = () => {
+    const clean = newInputTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-');
+    if (clean && !inputTags.includes(clean) && inputTags.length < 10) {
+      setInputTags(prev => [...prev, clean]);
+      setNewInputTag('');
+    }
+  };
+
+  // ─── Step 1: Analyze button ────────────────────────────────────────────────
+  const handleAnalyze = async () => {
     if (!url.trim()) return;
+    const token = getToken();
+    if (!token) {
+      sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
+      return;
+    }
 
     setIsAnalyzing(true);
-
     try {
-      // Call the AI-powered edge function using Supabase client
-      const { data, error } = await supabase.functions.invoke('analyze-url', {
-        body: { url: url.trim() },
-      });
+      // PRIMARY: in-house Gemini extraction
+      const result = await extractApi.extract({
+        url: url.trim(),
+        user_tags: inputTags,
+        user_notes: notes.trim() || undefined,
+      }, token);
 
-      if (error) {
-        throw new Error(error.message || 'Failed to analyze URL');
+      if (result.success && result.metadata) {
+        setMetadata(result.metadata);
+        setStep('review');
+        return;
       }
+      throw new Error('Invalid response from extraction');
 
-      if (data?.success && data?.analysis) {
-        const result: AnalyzedResource = {
-          title: data.analysis.title,
-          type: data.analysis.type as ContentType,
-          suggestedTags: data.analysis.suggestedTags,
+    } catch (primaryError) {
+      console.warn('[AddResourceModal] In-house extraction failed, trying Supabase fallback...', primaryError);
+
+      try {
+        // FALLBACK: Supabase analyze-url edge function
+        const { data, error } = await supabase.functions.invoke('analyze-url', {
+          body: { url: url.trim() },
+        });
+
+        if (error) throw new Error(error.message);
+
+        if (data?.success && data?.analysis) {
+          // Build a minimal ExtractedMetadata from Supabase fallback
+          const fallback: ExtractedMetadata = {
+            title: data.analysis.title || url,
+            source_type: data.analysis.type || 'link',
+            platform: 'unknown',
+            author: null,
+            published_date: null,
+            language: 'English',
+            summary: '',
+            main_topic: '',
+            key_points: [],
+            content_snippet: '',
+            tags: [...inputTags, ...(data.analysis.suggestedTags || [])],
+            categories: [],
+            topics: [],
+            entities: [],
+            keywords: [],
+            intent: 'other',
+            sentiment: 'neutral',
+            source_specific: {},
+            embedding_text: data.analysis.title || url,
+            _editable: {
+              title: true, summary: true, main_topic: true, key_points: true,
+              tags: true, categories: true, topics: true, author: true,
+              published_date: true, sentiment: true, intent: true, entities: true,
+              content_snippet: true, source_type: true, platform: false,
+              language: false, keywords: false, embedding_text: false,
+            },
+          };
+          setMetadata(fallback);
+          setStep('review');
+          sileo.warning({ title: 'Basic extraction used', description: 'Could not run full AI extraction. You can still edit the fields manually.' });
+          return;
+        }
+        throw new Error('Fallback extraction also failed');
+
+      } catch (fallbackError) {
+        console.error('[AddResourceModal] All extraction attempts failed', fallbackError);
+        // Last resort: show the modal with empty metadata for manual entry
+        const empty: ExtractedMetadata = {
+          title: extractTitleFromUrl(url),
+          source_type: detectTypeFromUrl(url),
+          platform: extractDomain(url),
+          author: null, published_date: null, language: 'English',
+          summary: '', main_topic: '', key_points: [], content_snippet: '',
+          tags: [...inputTags], categories: [], topics: [], entities: [],
+          keywords: [], intent: 'other', sentiment: 'neutral',
+          source_specific: {}, embedding_text: extractTitleFromUrl(url),
+          _editable: {
+            title: true, summary: true, main_topic: true, key_points: true,
+            tags: true, categories: true, topics: true, author: true,
+            published_date: true, sentiment: true, intent: true, entities: true,
+            content_snippet: true, source_type: true, platform: false,
+            language: false, keywords: false, embedding_text: false,
+          },
         };
-
-        setAnalyzed(result);
-        setTitle(result.title);
-        setType(result.type);
-        setTags(result.suggestedTags);
-      } else {
-        throw new Error(data?.error || 'Invalid response from analysis');
+        setMetadata(empty);
+        setStep('review');
+        sileo.error({ title: 'Extraction unavailable', description: 'AI assistant is offline. Please fill in the details manually.' });
       }
-    } catch (error) {
-      console.error('URL analysis failed:', error);
-      toast({
-        title: 'Analysis failed',
-        description: error instanceof Error ? error.message : 'Could not analyze URL. Using fallback detection.',
-        variant: 'destructive',
-      });
-
-      // Fallback to local detection
-      const detectedType = detectTypeFromUrl(url);
-      const detectedTitle = extractTitleFromUrl(url);
-
-      const result: AnalyzedResource = {
-        title: detectedTitle,
-        type: detectedType,
-        suggestedTags: generateSuggestedTags(detectedType, url),
-      };
-
-      setAnalyzed(result);
-      setTitle(result.title);
-      setType(result.type);
-      setTags(result.suggestedTags);
     } finally {
       setIsAnalyzing(false);
     }
   };
 
+  // ─── Step 2: Metadata field helpers ───────────────────────────────────────
+  const updateMeta = <K extends keyof ExtractedMetadata>(key: K, value: ExtractedMetadata[K]) => {
+    setMetadata(prev => prev ? { ...prev, [key]: value } : prev);
+  };
+
   const addTag = () => {
-    const cleanTag = newTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-');
-    if (cleanTag && !tags.includes(cleanTag) && tags.length < 10) {
-      setTags([...tags, cleanTag]);
+    if (!metadata) return;
+    const clean = newTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-');
+    if (clean && !metadata.tags.includes(clean)) {
+      updateMeta('tags', [...metadata.tags, clean]);
       setNewTag('');
     }
   };
 
   const removeTag = (tag: string) => {
-    setTags(tags.filter((t) => t !== tag));
+    if (!metadata) return;
+    updateMeta('tags', metadata.tags.filter(t => t !== tag));
   };
 
+  const addKeyPoint = () => {
+    if (!metadata || !newKeyPoint.trim()) return;
+    updateMeta('key_points', [...metadata.key_points, newKeyPoint.trim()]);
+    setNewKeyPoint('');
+  };
+
+  const removeKeyPoint = (idx: number) => {
+    if (!metadata) return;
+    updateMeta('key_points', metadata.key_points.filter((_, i) => i !== idx));
+  };
+
+  // ─── Step 3: Save ─────────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (!url.trim() || !title.trim()) {
-      toast({
-        title: 'Missing fields',
-        description: 'Please provide a URL and title.',
-        variant: 'destructive',
-      });
+    if (!url.trim() || !metadata?.title?.trim()) {
+      sileo.error({ title: 'Missing fields', description: 'Please provide a URL and title.' });
       return;
     }
-
     const token = getToken();
     if (!token) {
-      toast({
-        title: 'Not authenticated',
-        description: 'Please sign in to save resources.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
       return;
     }
 
-    setIsSaving(true);
-
+    setStep('saving');
     try {
-      await contentApi.create(
-        {
-          link: url,
-          type,
-          title,
-          tags: tags.map((t, i) => ({ tagId: `tag-${i}`, title: t })),
-          contentId: crypto.randomUUID(),
-          createdAt: new Date().toISOString(),
-        },
-        token
-      );
+      // Map extracted source_type → app content types
+      const mappedType = mapSourceType(metadata.source_type);
 
-      toast({
-        title: 'Resource saved!',
-        description: 'Your resource has been added to your brain.',
-      });
+      await contentApi.create({
+        link: url,
+        type: mappedType,
+        title: metadata.title,
+        tags: metadata.tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
+        contentId: crypto.randomUUID(),
+        createdAt: new Date().toISOString(),
+        extractedMetadata: metadata,
+      } as any, token);
 
+      sileo.success({ title: 'Saved to Brain! 🧠', description: 'Your resource has been captured and indexed.' });
       onSuccess?.();
       handleClose();
     } catch (error) {
-      console.error('Failed to save resource:', error);
-      toast({
-        title: 'Failed to save',
-        description: error instanceof Error ? error.message : 'Could not save the resource. Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
-      setIsSaving(false);
+      setStep('review');
+      sileo.error({ title: 'Failed to save', description: error instanceof Error ? error.message : 'Could not save the resource.' });
     }
   };
 
+  // ─── Render ────────────────────────────────────────────────────────────────
   return (
     <Dialog open={open} onOpenChange={handleClose}>
-      <DialogContent className="bg-[#fcfaf8] border-border/50 shadow-2xl sm:max-w-md rounded-[2rem] p-8">
-        <DialogHeader className="mb-2">
-          <DialogTitle className="text-2xl font-serif text-center w-full text-foreground">
-            Capture new resource
-          </DialogTitle>
-        </DialogHeader>
-
-        <div className="space-y-6 py-4">
-          {/* URL Input */}
-          <div className="space-y-2">
-            <Label htmlFor="url">Paste a link</Label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="url"
-                  type="url"
-                  placeholder="https://..."
-                  value={url}
-                  onChange={(e) => setUrl(e.target.value)}
-                  className="pl-10 rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
-                  onKeyDown={(e) => e.key === 'Enter' && analyzeUrl()}
-                />
-              </div>
-              <Button
-                onClick={analyzeUrl}
-                disabled={!url.trim() || isAnalyzing}
-                className="rounded-xl"
-              >
-                {isAnalyzing ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Sparkles className="w-4 h-4" />
-                )}
-              </Button>
+      <DialogContent
+        className={`bg-[#fcfaf8] border-border/50 shadow-2xl rounded-[2rem] p-0 overflow-hidden transition-all duration-500 ${step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-md'
+          }`}
+      >
+        <div className="overflow-y-auto max-h-[90vh]">
+          {/* Header */}
+          <DialogHeader className="p-8 pb-4">
+            <div className="flex items-center gap-3">
+              {step === 'review' && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setStep('input')}
+                  className="rounded-full -ml-2 shrink-0"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </Button>
+              )}
+              <DialogTitle className="text-2xl font-serif text-foreground flex-1">
+                {step === 'input' ? 'Capture new resource' : 'Review & confirm'}
+              </DialogTitle>
+              {step === 'review' && (
+                <span className="text-xs bg-earth/10 text-earth-dark px-3 py-1 rounded-full font-medium">
+                  AI extracted
+                </span>
+              )}
             </div>
-          </div>
+          </DialogHeader>
 
-          {/* Analysis Result */}
-          <AnimatePresence>
-            {(analyzed || isAnalyzing) && (
-              <motion.div
-                initial={{ opacity: 0, height: 0 }}
-                animate={{ opacity: 1, height: 'auto' }}
-                exit={{ opacity: 0, height: 0 }}
-                className="space-y-4"
-              >
-                {isAnalyzing ? (
-                  <div className="flex items-center justify-center py-8">
-                    <motion.div
-                      className="flex items-center gap-3 text-muted-foreground"
-                      animate={{ opacity: [0.5, 1, 0.5] }}
-                      transition={{ duration: 1.5, repeat: Infinity }}
-                    >
-                      <Loader2 className="w-5 h-5 animate-spin" />
-                      <span>Analyzing resource...</span>
-                    </motion.div>
+          <div className="px-8 pb-8 space-y-6">
+            <AnimatePresence mode="wait">
+              {/* ── STEP 1: INPUT ── */}
+              {step === 'input' && (
+                <motion.div
+                  key="input"
+                  initial={{ opacity: 0, x: -20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: -20 }}
+                  className="space-y-5"
+                >
+                  {/* URL */}
+                  <div className="space-y-2">
+                    <Label htmlFor="url">Paste a link</Label>
+                    <div className="flex gap-2">
+                      <div className="relative flex-1">
+                        <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                        <Input
+                          id="url"
+                          type="url"
+                          placeholder="https://..."
+                          value={url}
+                          onChange={e => setUrl(e.target.value)}
+                          className="pl-10 rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
+                          onKeyDown={e => e.key === 'Enter' && handleAnalyze()}
+                        />
+                      </div>
+                    </div>
                   </div>
-                ) : (
-                  <>
-                    {/* Title */}
-                    <div className="space-y-2">
-                      <Label htmlFor="title">Title</Label>
+
+                  {/* Optional tags */}
+                  <div className="space-y-2">
+                    <Label>Tags <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                    <div className="flex flex-wrap gap-2 mb-2">
+                      {inputTags.map(tag => (
+                        <Badge key={tag} variant="secondary" className="gap-1 pr-1 bg-sand/50 text-earth-dark rounded-full">
+                          {tag}
+                          <Button variant="ghost" size="icon" className="h-4 w-4 p-0 hover:bg-transparent" onClick={() => setInputTags(prev => prev.filter(t => t !== tag))}>
+                            <X className="w-3 h-3" />
+                          </Button>
+                        </Badge>
+                      ))}
+                    </div>
+                    <div className="flex gap-2">
                       <Input
-                        id="title"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                        className="rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
+                        placeholder="Add a tag..."
+                        value={newInputTag}
+                        onChange={e => setNewInputTag(e.target.value)}
+                        className="rounded-xl h-10 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
+                        onKeyDown={e => e.key === 'Enter' && addInputTag()}
+                      />
+                      <Button variant="outline" size="icon" onClick={addInputTag} className="rounded-xl shrink-0">
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* Optional notes */}
+                  <div className="space-y-2">
+                    <Label htmlFor="notes">Notes <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                    <Textarea
+                      id="notes"
+                      placeholder="What is this about? Why are you saving it?"
+                      value={notes}
+                      onChange={e => setNotes(e.target.value)}
+                      className="rounded-xl bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm resize-none"
+                      rows={3}
+                    />
+                  </div>
+
+                  {/* Analyze button */}
+                  <Button
+                    onClick={handleAnalyze}
+                    disabled={!url.trim() || isAnalyzing}
+                    className="w-full rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
+                  >
+                    {isAnalyzing ? (
+                      <>
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                        Analyzing with AI...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-4 h-4 mr-2" />
+                        Extract Metadata
+                      </>
+                    )}
+                  </Button>
+                </motion.div>
+              )}
+
+              {/* ── STEP 2: REVIEW ── */}
+              {(step === 'review' || step === 'saving') && metadata && (
+                <motion.div
+                  key="review"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className="space-y-6"
+                >
+                  {/* ── QUICK REVIEW (always visible) ── */}
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-2 text-sm font-semibold text-earth-dark uppercase tracking-wide">
+                      <CheckCircle2 className="w-4 h-4" />
+                      Quick Review
+                    </div>
+
+                    {/* Title */}
+                    <div className="space-y-1.5">
+                      <Label>Title</Label>
+                      <Input
+                        value={metadata.title}
+                        onChange={e => updateMeta('title', e.target.value)}
+                        className="rounded-xl bg-white/60 border-earth/20"
                       />
                     </div>
 
-                    {/* Type */}
-                    <div className="space-y-2">
-                      <Label>Type</Label>
-                      <Select value={type} onValueChange={(v) => setType(v as ContentType)}>
-                        <SelectTrigger className="rounded-xl">
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {contentTypes.map((t) => (
-                            <SelectItem key={t} value={t}>
-                              <span className="capitalize">{t}</span>
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
+                    {/* Summary */}
+                    <div className="space-y-1.5">
+                      <Label>Summary</Label>
+                      <Textarea
+                        value={metadata.summary}
+                        onChange={e => updateMeta('summary', e.target.value)}
+                        rows={3}
+                        className="rounded-xl bg-white/60 border-earth/20 resize-none"
+                      />
                     </div>
 
                     {/* Tags */}
-                    <div className="space-y-2">
+                    <div className="space-y-1.5">
                       <Label>Tags</Label>
                       <div className="flex flex-wrap gap-2 mb-2">
-                        {tags.map((tag) => (
-                          <Badge
-                            key={tag}
-                            variant="secondary"
-                            className="gap-1 pr-1 bg-sand/50 text-earth-dark hover:bg-sand rounded-full"
-                          >
+                        {metadata.tags.map(tag => (
+                          <Badge key={tag} variant="secondary" className="gap-1 pr-1 bg-sand/50 text-earth-dark rounded-full text-xs">
                             {tag}
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-4 w-4 p-0 hover:bg-transparent"
-                              onClick={() => removeTag(tag)}
-                            >
+                            <Button variant="ghost" size="icon" className="h-4 w-4 p-0 hover:bg-transparent" onClick={() => removeTag(tag)}>
                               <X className="w-3 h-3" />
                             </Button>
                           </Badge>
@@ -299,129 +425,321 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                       </div>
                       <div className="flex gap-2">
                         <Input
-                          placeholder="Add a tag..."
+                          placeholder="Add tag..."
                           value={newTag}
-                          onChange={(e) => setNewTag(e.target.value)}
-                          className="rounded-xl h-11 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
-                          onKeyDown={(e) => e.key === 'Enter' && addTag()}
+                          onChange={e => setNewTag(e.target.value)}
+                          className="rounded-xl h-9 bg-white/60 border-earth/20 text-sm"
+                          onKeyDown={e => e.key === 'Enter' && addTag()}
                         />
-                        <Button
-                          variant="outline"
-                          size="icon"
-                          onClick={addTag}
-                          className="rounded-xl shrink-0"
-                        >
+                        <Button variant="outline" size="icon" onClick={addTag} className="rounded-xl shrink-0 h-9 w-9">
                           <Plus className="w-4 h-4" />
                         </Button>
                       </div>
                     </div>
-                  </>
-                )}
-              </motion.div>
-            )}
-          </AnimatePresence>
 
-          {/* Actions */}
-          {analyzed && (
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              className="flex gap-3 pt-4"
-            >
-              <Button
-                variant="outline"
-                onClick={handleClose}
-                className="flex-1 rounded-xl"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleSave}
-                disabled={isSaving}
-                className="flex-1 rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
-              >
-                {isSaving ? (
-                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
-                ) : null}
-                Save to Brain
-              </Button>
-            </motion.div>
-          )}
+                    {/* Type + Sentiment row */}
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="space-y-1.5">
+                        <Label>Type</Label>
+                        <Select value={metadata.source_type} onValueChange={v => updateMeta('source_type', v)}>
+                          <SelectTrigger className="rounded-xl bg-white/60 border-earth/20">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SENTINEL_TYPES.map(t => (
+                              <SelectItem key={t} value={t}><span className="capitalize">{t.replace('_', ' ')}</span></SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-1.5">
+                        <Label>Sentiment</Label>
+                        <Select value={metadata.sentiment} onValueChange={v => updateMeta('sentiment', v)}>
+                          <SelectTrigger className="rounded-xl bg-white/60 border-earth/20">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            {SENTIMENT_OPTIONS.map(s => (
+                              <SelectItem key={s} value={s}><span className="capitalize">{s}</span></SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* ── DETAILS (collapsible) ── */}
+                  <div className="border border-earth/10 rounded-2xl overflow-hidden">
+                    <button
+                      className="w-full flex items-center justify-between px-4 py-3 bg-earth/5 hover:bg-earth/10 transition-colors text-sm font-semibold text-earth-dark"
+                      onClick={() => setDetailsOpen(p => !p)}
+                    >
+                      Details
+                      {detailsOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+                    <AnimatePresence>
+                      {detailsOpen && (
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: 'auto' }}
+                          exit={{ height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="p-4 space-y-4">
+                            {/* Key Points */}
+                            <div className="space-y-1.5">
+                              <Label>Key Points</Label>
+                              <div className="space-y-2">
+                                {metadata.key_points.map((kp, idx) => (
+                                  <div key={idx} className="flex gap-2 items-start">
+                                    {editingKeyPoint === idx ? (
+                                      <Input
+                                        value={kp}
+                                        autoFocus
+                                        onChange={e => {
+                                          const next = [...metadata.key_points];
+                                          next[idx] = e.target.value;
+                                          updateMeta('key_points', next);
+                                        }}
+                                        onBlur={() => setEditingKeyPoint(null)}
+                                        className="rounded-xl text-sm bg-white/60 border-earth/20 flex-1"
+                                      />
+                                    ) : (
+                                      <div
+                                        className="flex-1 text-sm bg-white/40 border border-earth/10 rounded-xl px-3 py-2 flex items-start gap-2 cursor-pointer hover:bg-white/70 group"
+                                        onClick={() => setEditingKeyPoint(idx)}
+                                      >
+                                        <span className="flex-1">{kp}</span>
+                                        <Edit3 className="w-3 h-3 text-muted-foreground opacity-0 group-hover:opacity-100 shrink-0 mt-0.5" />
+                                      </div>
+                                    )}
+                                    <Button variant="ghost" size="icon" className="h-8 w-8 rounded-xl shrink-0" onClick={() => removeKeyPoint(idx)}>
+                                      <X className="w-3 h-3" />
+                                    </Button>
+                                  </div>
+                                ))}
+                                <div className="flex gap-2">
+                                  <Input
+                                    placeholder="Add key point..."
+                                    value={newKeyPoint}
+                                    onChange={e => setNewKeyPoint(e.target.value)}
+                                    onKeyDown={e => e.key === 'Enter' && addKeyPoint()}
+                                    className="rounded-xl text-sm bg-white/60 border-earth/20"
+                                  />
+                                  <Button variant="outline" size="icon" onClick={addKeyPoint} className="rounded-xl h-9 w-9 shrink-0">
+                                    <Plus className="w-4 h-4" />
+                                  </Button>
+                                </div>
+                              </div>
+                            </div>
+
+                            {/* Main Topic */}
+                            <div className="space-y-1.5">
+                              <Label>Main Topic</Label>
+                              <Input
+                                value={metadata.main_topic}
+                                onChange={e => updateMeta('main_topic', e.target.value)}
+                                className="rounded-xl bg-white/60 border-earth/20"
+                              />
+                            </div>
+
+                            {/* Author + Date */}
+                            <div className="grid grid-cols-2 gap-3">
+                              <div className="space-y-1.5">
+                                <Label>Author</Label>
+                                <Input
+                                  value={metadata.author ?? ''}
+                                  onChange={e => updateMeta('author', e.target.value || null)}
+                                  placeholder="Unknown"
+                                  className="rounded-xl bg-white/60 border-earth/20"
+                                />
+                              </div>
+                              <div className="space-y-1.5">
+                                <Label>Published</Label>
+                                <Input
+                                  value={metadata.published_date ?? ''}
+                                  onChange={e => updateMeta('published_date', e.target.value || null)}
+                                  placeholder="YYYY-MM-DD"
+                                  className="rounded-xl bg-white/60 border-earth/20"
+                                />
+                              </div>
+                            </div>
+
+                            {/* Categories */}
+                            <div className="space-y-1.5">
+                              <Label>Categories</Label>
+                              <div className="flex flex-wrap gap-2">
+                                {metadata.categories.map(c => (
+                                  <Badge key={c} variant="outline" className="rounded-full border-earth/30 text-earth-dark capitalize">
+                                    {c}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Entities */}
+                            {metadata.entities.length > 0 && (
+                              <div className="space-y-1.5">
+                                <Label>Entities</Label>
+                                <div className="flex flex-wrap gap-2">
+                                  {metadata.entities.map((e, i) => (
+                                    <Badge key={i} variant="secondary" className="rounded-full text-xs bg-sand/40">
+                                      <span className="text-muted-foreground mr-1">{e.type}:</span>
+                                      {e.name}
+                                    </Badge>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* ── ADVANCED (collapsed by default) ── */}
+                  <div className="border border-earth/10 rounded-2xl overflow-hidden">
+                    <button
+                      className="w-full flex items-center justify-between px-4 py-3 bg-earth/5 hover:bg-earth/10 transition-colors text-sm font-semibold text-earth-dark"
+                      onClick={() => setAdvancedOpen(p => !p)}
+                    >
+                      Advanced
+                      {advancedOpen ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </button>
+                    <AnimatePresence>
+                      {advancedOpen && (
+                        <motion.div
+                          initial={{ height: 0 }}
+                          animate={{ height: 'auto' }}
+                          exit={{ height: 0 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="p-4 space-y-4">
+                            {/* Topics */}
+                            <div className="space-y-1.5">
+                              <Label>Topics</Label>
+                              <div className="flex flex-wrap gap-2">
+                                {metadata.topics.map(t => (
+                                  <Badge key={t} variant="outline" className="rounded-full border-earth/20 text-xs">
+                                    {t}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Intent */}
+                            <div className="space-y-1.5">
+                              <Label>Intent</Label>
+                              <Select value={metadata.intent} onValueChange={v => updateMeta('intent', v)}>
+                                <SelectTrigger className="rounded-xl bg-white/60 border-earth/20">
+                                  <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                  {INTENT_OPTIONS.map(i => (
+                                    <SelectItem key={i} value={i}><span className="capitalize">{i}</span></SelectItem>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                            </div>
+
+                            {/* Content Snippet */}
+                            <div className="space-y-1.5">
+                              <Label>Content Snippet</Label>
+                              <Textarea
+                                value={metadata.content_snippet}
+                                onChange={e => updateMeta('content_snippet', e.target.value)}
+                                rows={2}
+                                className="rounded-xl bg-white/60 border-earth/20 resize-none text-sm"
+                              />
+                            </div>
+
+                            {/* Source-specific fields */}
+                            {Object.keys(metadata.source_specific).length > 0 && (
+                              <div className="space-y-1.5">
+                                <Label>Source Info</Label>
+                                <div className="bg-white/40 rounded-xl p-3 space-y-2">
+                                  {Object.entries(metadata.source_specific).map(([k, v]) => (
+                                    <div key={k} className="flex gap-2 text-sm">
+                                      <span className="text-muted-foreground capitalize min-w-[100px]">{k.replace(/_/g, ' ')}:</span>
+                                      <span>{String(v)}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+
+                  {/* ── SAVE BUTTON ── */}
+                  <div className="flex gap-3 pt-2">
+                    <Button variant="outline" onClick={() => setStep('input')} className="flex-1 rounded-xl">
+                      Edit URL
+                    </Button>
+                    <Button
+                      onClick={handleSave}
+                      disabled={step === 'saving'}
+                      className="flex-[2] rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
+                    >
+                      {step === 'saving' ? (
+                        <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</>
+                      ) : (
+                        <><CheckCircle2 className="w-4 h-4 mr-2" />Save to Brain</>
+                      )}
+                    </Button>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </div>
         </div>
       </DialogContent>
     </Dialog>
   );
 }
 
-// Helper functions for URL analysis
+// ─── Local helpers ─────────────────────────────────────────────────────────────
 function detectTypeFromUrl(url: string): ContentType {
-  const lowercaseUrl = url.toLowerCase();
-
-  if (lowercaseUrl.includes('youtube.com') || lowercaseUrl.includes('youtu.be')) {
-    return 'youtube';
-  }
-  if (lowercaseUrl.includes('vimeo.com') || lowercaseUrl.includes('tiktok.com')) {
-    return 'video';
-  }
-  if (lowercaseUrl.includes('twitter.com') || lowercaseUrl.includes('x.com') ||
-    lowercaseUrl.includes('linkedin.com') || lowercaseUrl.includes('instagram.com')) {
-    return 'social';
-  }
-  if (lowercaseUrl.includes('amazon.') || lowercaseUrl.includes('shopify') ||
-    lowercaseUrl.includes('etsy.com') || lowercaseUrl.includes('ebay.')) {
-    return 'product';
-  }
-  if (lowercaseUrl.includes('spotify.com') || lowercaseUrl.includes('soundcloud.com')) {
-    return 'audio';
-  }
-  if (/\.(jpg|jpeg|png|gif|webp|svg)($|\?)/i.test(url)) {
-    return 'image';
-  }
-  if (lowercaseUrl.includes('medium.com') || lowercaseUrl.includes('substack.com') ||
-    lowercaseUrl.includes('dev.to') || lowercaseUrl.includes('blog')) {
-    return 'article';
-  }
-
+  const u = url.toLowerCase();
+  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
+  if (u.includes('vimeo.com') || u.includes('tiktok.com')) return 'video';
+  if (u.includes('twitter.com') || u.includes('x.com') || u.includes('instagram.com') || u.includes('linkedin.com')) return 'social';
+  if (u.includes('amazon.') || u.includes('etsy.com') || u.includes('ebay.')) return 'product';
+  if (u.includes('spotify.com') || u.includes('soundcloud.com')) return 'audio';
+  if (/\.(jpg|jpeg|png|gif|webp|svg)($|\?)/i.test(url)) return 'image';
+  if (u.includes('medium.com') || u.includes('substack.com') || u.includes('dev.to')) return 'article';
   return 'link';
 }
 
 function extractTitleFromUrl(url: string): string {
   try {
-    const urlObj = new URL(url);
-    const pathname = urlObj.pathname;
-
-    // Extract last segment and clean it up
-    const segments = pathname.split('/').filter(Boolean);
-    if (segments.length > 0) {
-      const lastSegment = segments[segments.length - 1];
-      return lastSegment
-        .replace(/[-_]/g, ' ')
-        .replace(/\.\w+$/, '')
-        .replace(/\b\w/g, (l) => l.toUpperCase());
+    const { pathname, hostname } = new URL(url);
+    const segs = pathname.split('/').filter(Boolean);
+    if (segs.length > 0) {
+      return segs[segs.length - 1].replace(/[-_]/g, ' ').replace(/\.\w+$/, '').replace(/\b\w/g, l => l.toUpperCase());
     }
-
-    return urlObj.hostname.replace('www.', '');
+    return hostname.replace('www.', '');
   } catch {
     return 'Untitled Resource';
   }
 }
 
-function generateSuggestedTags(type: ContentType, url: string): string[] {
-  const tags: string[] = [];
-
-  // Add type as a tag
-  tags.push(type);
-
-  // Add domain-based tag
+function extractDomain(url: string): string {
   try {
-    const urlObj = new URL(url);
-    const domain = urlObj.hostname.replace('www.', '').split('.')[0];
-    if (domain.length > 2 && domain.length < 20) {
-      tags.push(domain);
-    }
+    return new URL(url).hostname.replace('www.', '').split('.')[0];
   } catch {
-    // Ignore URL parsing errors
+    return 'unknown';
   }
+}
 
-  return tags;
+function mapSourceType(sourceType: string): ContentType {
+  const map: Record<string, ContentType> = {
+    video: 'video', youtube: 'youtube', reel: 'video', podcast: 'audio', audio: 'audio',
+    article: 'article', blog: 'article', news: 'article', research_paper: 'article',
+    image: 'image', social_post: 'social', tweet: 'social', product: 'product',
+    pdf: 'article', note: 'link', other: 'link',
+  };
+  return map[sourceType] ?? 'link';
 }

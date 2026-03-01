@@ -69,6 +69,41 @@ export interface SearchResult {
   score?: number;
 }
 
+export interface ExtractPayload {
+  url?: string;
+  raw_content?: string;
+  user_tags?: string[];
+  user_notes?: string;
+}
+
+export interface EntityItem {
+  name: string;
+  type: string;
+}
+
+export interface ExtractedMetadata {
+  title: string;
+  source_type: string;
+  platform: string;
+  author: string | null;
+  published_date: string | null;
+  language: string;
+  summary: string;
+  main_topic: string;
+  key_points: string[];
+  content_snippet: string;
+  tags: string[];
+  categories: string[];
+  topics: string[];
+  entities: EntityItem[];
+  keywords: string[];
+  intent: string;
+  sentiment: string;
+  source_specific: Record<string, unknown>;
+  embedding_text: string;
+  _editable: Record<string, boolean>;
+}
+
 // Auth API
 export const authApi = {
   register: (username: string, password: string) =>
@@ -136,6 +171,16 @@ export const brainApi = {
 
   getShared: (shareLink: string) =>
     apiCall<{ content: Content[]; shareLink: string }>(`/v1/brain/${shareLink}`),
+};
+
+// Metadata Extraction API
+export const extractApi = {
+  extract: (payload: ExtractPayload, token: string) =>
+    apiCall<{ success: boolean; metadata: ExtractedMetadata }>('/v1/extract', {
+      method: 'POST',
+      body: payload,
+      token,
+    }),
 };
 
 export { apiCall };

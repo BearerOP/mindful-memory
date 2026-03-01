@@ -9,7 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { ContentGrid } from '@/components/brain/ContentGrid';
 import { AddResourceModal } from '@/components/brain/AddResourceModal';
 import { FilterBar } from '@/components/brain/FilterBar';
-import { useToast } from '@/hooks/use-toast';
+import { sileo } from 'sileo';
 import { useQueryClient } from '@tanstack/react-query';
 
 const containerVariants = {
@@ -30,7 +30,6 @@ const itemVariants = {
 export default function Brain() {
   const { user, signOut } = useAuth();
   const navigate = useNavigate();
-  const { toast } = useToast();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -47,11 +46,7 @@ export default function Brain() {
       await signOut();
       navigate('/');
     } catch (error) {
-      toast({
-        title: 'Sign out failed',
-        description: 'Could not sign out. Please try again.',
-        variant: 'destructive',
-      });
+      sileo.error({ title: 'Sign out failed', description: 'Could not sign out. Please try again.' });
     }
   };
 
