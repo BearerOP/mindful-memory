@@ -1,16 +1,51 @@
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import Masonry from 'react-masonry-css';
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+  DragStartEvent,
+  DragOverlay,
+  defaultDropAnimationSideEffects,
+} from '@dnd-kit/core';
+import {
+  arrayMove,
+  SortableContext,
+  sortableKeyboardCoordinates,
+  rectSortingStrategy,
+} from '@dnd-kit/sortable';
 import { ContentCard } from './ContentCard';
 import { ContentCardSkeleton } from './ContentCardSkeleton';
 import { EmptyState } from './EmptyState';
 import { useContent } from '@/hooks/useContent';
 import { Content } from '@/lib/api';
+import { SortableContentCard } from './SortableContentCard';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+
+import { useAuth } from '@/contexts/AuthContext';
+import { contentApi } from '@/lib/api';
 
 interface ContentGridProps {
   searchQuery: string;
   selectedType: string | null;
   selectedTags: string[];
+  viewMode?: 'grid' | 'list';
+  activeTab?: 'added' | 'saved';
   onRefetch?: () => void;
+  onEdit?: (content: Content) => void;
 }
 
 const containerVariants = {
@@ -23,65 +58,150 @@ const containerVariants = {
   },
 };
 
-const breakpointColumns = {
-  default: 4,
-  1280: 3,
-  1024: 2,
-  640: 1,
-};
-
 export function ContentGrid({
   searchQuery,
   selectedType,
   selectedTags,
-  onRefetch,
+  viewMode = 'grid',
+  activeTab = 'added',
+  onEdit,
 }: ContentGridProps) {
-  const { 
-    content, 
-    isLoading, 
-    searchResults, 
+  const { getToken } = useAuth();
+  const {
+    content: remoteContent,
+    isLoading,
+    searchResults,
     isSearching,
     deleteContent,
-    refetch,
   } = useContent(
     searchQuery,
     selectedType,
     selectedTags
   );
 
-  const displayContent = searchQuery ? searchResults : content;
+  const [items, setItems] = useState<Content[]>([]);
+  const [activeId, setActiveId] = useState<string | null>(null);
+  const [idToDelete, setIdToDelete] = useState<string | null>(null);
+  const [columns, setColumns] = useState<number>(4);
+
+  // Sync local items with remote content when it changes
+  useEffect(() => {
+    if (remoteContent) {
+      setItems(remoteContent);
+    }
+  }, [remoteContent]);
+
+  // Handle window resizing for column count
+  useEffect(() => {
+    const updateColumns = () => {
+      const width = window.innerWidth;
+      if (width < 640) setColumns(1);
+      else if (width < 1024) setColumns(2);
+      else if (width < 1280) setColumns(3);
+      else setColumns(4);
+    };
+
+    updateColumns();
+    window.addEventListener('resize', updateColumns);
+    return () => window.removeEventListener('resize', updateColumns);
+  }, []);
+
+  const sensors = useSensors(
+    useSensor(PointerSensor, {
+      activationConstraint: {
+        delay: 250, // Hold for 250ms to drag
+        distance: 5, // Or move 5px
+      },
+    }),
+    useSensor(KeyboardSensor, {
+      coordinateGetter: sortableKeyboardCoordinates,
+    })
+  );
+
+  const displayContent = searchQuery ? searchResults : items;
+
+  // Filter based on active tab
+  const filteredContent = displayContent?.filter(item => {
+    if (activeTab === 'saved') {
+      return item.tags?.some(tag => tag.title.toLowerCase() === 'saved');
+    }
+    return true; // 'added' tab shows everything (recently added)
+  });
+
+  const handleDragStart = (event: DragStartEvent) => {
+    setActiveId(event.active.id as string);
+  };
+
+  const handleDragEnd = async (event: DragEndEvent) => {
+    const { active, over } = event;
+
+    if (over && active.id !== over.id) {
+      const oldIndex = items.findIndex((item) => item.contentId === active.id);
+      const newIndex = items.findIndex((item) => item.contentId === over.id);
+
+      const newItems = arrayMove(items, oldIndex, newIndex);
+      setItems(newItems);
+
+      // Persist to backend if not searching/filtering
+      if (!searchQuery && !selectedType && selectedTags.length === 0) {
+        const token = getToken();
+        if (token) {
+          try {
+            const positions = newItems.map((item, index) => ({
+              contentId: item.contentId,
+              position: index
+            }));
+            await contentApi.reorder(positions, token);
+          } catch (error) {
+            console.error('[ContentGrid] Failed to persist reorder:', error);
+          }
+        }
+      }
+    }
+
+    setActiveId(null);
+  };
 
   const handleDelete = (contentId: string) => {
-    deleteContent(contentId);
+    setIdToDelete(contentId);
+  };
+
+  const confirmDelete = () => {
+    if (idToDelete) {
+      deleteContent(idToDelete);
+      setIdToDelete(null);
+    }
   };
 
   const handleEdit = (content: Content) => {
-    // TODO: Open edit modal with content
-    console.log('Edit content:', content);
+    onEdit?.(content);
   };
 
-  // Expose refetch to parent
-  if (onRefetch) {
-    // Call parent's onRefetch when our refetch is available
-  }
+  // Helper to split items into columns for masonry effect
+  const getColumns = () => {
+    const columnCount = viewMode === 'list' ? 1 : columns;
+    const cols: Content[][] = Array.from({ length: columnCount }, () => []);
+    filteredContent?.forEach((item, index) => {
+      cols[index % columnCount].push(item);
+    });
+    return cols;
+  };
 
   if (isLoading || isSearching) {
     return (
-      <Masonry
-        breakpointCols={breakpointColumns}
-        className="masonry-grid"
-        columnClassName="masonry-grid-column"
-      >
+      <div className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
         {Array.from({ length: 8 }).map((_, i) => (
           <ContentCardSkeleton key={i} index={i} />
         ))}
-      </Masonry>
+      </div>
     );
   }
 
-  if (!displayContent || displayContent.length === 0) {
-    return <EmptyState hasFilters={!!searchQuery || !!selectedType || selectedTags.length > 0} />;
+  if (!filteredContent || filteredContent.length === 0) {
+    return <EmptyState hasFilters={!!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab === 'saved'} />;
   }
+
+  const activeItem = activeId ? items.find(i => i.contentId === activeId) : null;
 
   return (
     <motion.div
@@ -89,21 +209,72 @@ export function ContentGrid({
       initial="hidden"
       animate="visible"
     >
-      <Masonry
-        breakpointCols={breakpointColumns}
-        className="masonry-grid"
-        columnClassName="masonry-grid-column"
+      <DndContext
+        sensors={sensors}
+        collisionDetection={closestCenter}
+        onDragStart={handleDragStart}
+        onDragEnd={handleDragEnd}
       >
-        {displayContent.map((item, index) => (
-          <ContentCard 
-            key={item.contentId} 
-            content={item} 
-            index={index}
-            onDelete={handleDelete}
-            onEdit={handleEdit}
-          />
-        ))}
-      </Masonry>
+        <div
+          className="grid gap-4"
+          style={{ gridTemplateColumns: `repeat(${viewMode === 'list' ? 1 : columns}, minmax(0, 1fr))` }}
+        >
+          <SortableContext items={items.map(i => i.contentId)} strategy={rectSortingStrategy}>
+            {getColumns().map((columnItems, colIdx) => (
+              <div key={colIdx} className="flex flex-col gap-4">
+                {columnItems.map((item, index) => (
+                  <SortableContentCard
+                    key={item.contentId}
+                    content={item}
+                    index={index}
+                    viewMode={viewMode}
+                    onDelete={handleDelete}
+                    onEdit={handleEdit}
+                  />
+                ))}
+              </div>
+            ))}
+          </SortableContext>
+        </div>
+
+        <DragOverlay dropAnimation={{
+          sideEffects: defaultDropAnimationSideEffects({
+            styles: {
+              active: {
+                opacity: '0.5',
+              },
+            },
+          }),
+        }}>
+          {activeItem ? (
+            <div className="w-[300px] pointer-events-none">
+              <ContentCard content={activeItem} index={0} />
+            </div>
+          ) : null}
+        </DragOverlay>
+      </DndContext>
+
+      <AlertDialog open={!!idToDelete} onOpenChange={(open) => !open && setIdToDelete(null)}>
+        <AlertDialogContent className="rounded-[3xl] bg-[#fcfaf8] border-border/50 shadow-2xl">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="font-serif text-2xl">Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogDescription className="text-muted-foreground">
+              This action cannot be undone. This will permanently delete the resource from your second brain.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="gap-2">
+            <AlertDialogCancel className="rounded-full border-earth/20 hover:bg-earth/5 font-medium transition-colors">
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={confirmDelete}
+              className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90 font-medium transition-colors"
+            >
+              Delete Permanently
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </motion.div>
   );
 }

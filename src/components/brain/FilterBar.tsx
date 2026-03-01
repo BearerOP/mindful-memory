@@ -19,17 +19,18 @@ interface FilterBarProps {
   onTypeChange: (type: string | null) => void;
   selectedTags: string[];
   onTagsChange: (tags: string[]) => void;
+  isHeroVariant?: boolean;
 }
 
 const typeIcons: Record<ContentType, React.ReactNode> = {
-  youtube: <Youtube className="w-4 h-4" />,
-  article: <FileText className="w-4 h-4" />,
-  image: <Image className="w-4 h-4" />,
-  video: <Video className="w-4 h-4" />,
-  product: <ShoppingBag className="w-4 h-4" />,
-  audio: <Music className="w-4 h-4" />,
-  link: <LinkIcon className="w-4 h-4" />,
-  social: <MessageSquare className="w-4 h-4" />,
+  youtube: <Youtube className="w-3.5 h-3.5" />,
+  article: <FileText className="w-3.5 h-3.5" />,
+  image: <Image className="w-3.5 h-3.5" />,
+  video: <Video className="w-3.5 h-3.5" />,
+  product: <ShoppingBag className="w-3.5 h-3.5" />,
+  audio: <Music className="w-3.5 h-3.5" />,
+  link: <LinkIcon className="w-3.5 h-3.5" />,
+  social: <MessageSquare className="w-3.5 h-3.5" />,
 };
 
 export function FilterBar({
@@ -37,6 +38,7 @@ export function FilterBar({
   onTypeChange,
   selectedTags,
   onTagsChange,
+  isHeroVariant = false,
 }: FilterBarProps) {
   const handleTypeClick = (type: string) => {
     if (selectedType === type) {
@@ -59,14 +61,14 @@ export function FilterBar({
 
   return (
     <motion.div
-      className="mb-6"
+      className={isHeroVariant ? "mb-0" : "mb-6"}
       initial={{ opacity: 0, y: -10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
       {/* Type Filters */}
-      <div className="flex flex-wrap items-center gap-2 mb-3">
-        <span className="text-sm text-muted-foreground mr-2">Filter by:</span>
+      <div className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center' : 'mb-3'}`}>
+        {!isHeroVariant && <span className="text-sm text-muted-foreground mr-2">Filter by:</span>}
         {contentTypes.map((type) => (
           <motion.div
             key={type}
@@ -76,9 +78,13 @@ export function FilterBar({
             <Button
               variant={selectedType === type ? 'default' : 'outline'}
               size="sm"
-              className={`rounded-full h-9 px-4 gap-2 border-border/50 text-xs font-medium transition-all ${selectedType === type
-                  ? 'bg-earth shadow-md text-white hover:bg-earth-dark'
-                  : 'bg-white shadow-sm text-foreground/70 hover:bg-earth/5 hover:text-earth hover:border-earth/30'
+              className={`rounded-full h-9 px-4 gap-2 border-border/50 text-xs font-medium transition-all ${isHeroVariant
+                  ? selectedType === type
+                    ? 'bg-[#957e5e] text-white shadow-lg border-[#957e5e]'
+                    : 'bg-white/40 backdrop-blur-md text-[#4a3f35] border-[#957e5e]/20 hover:bg-white/60 hover:border-[#957e5e]/40'
+                  : selectedType === type
+                    ? 'bg-earth shadow-md text-white hover:bg-earth-dark'
+                    : 'bg-white shadow-sm text-foreground/70 hover:bg-earth/5 hover:text-earth hover:border-earth/30'
                 }`}
               onClick={() => handleTypeClick(type)}
             >
@@ -92,17 +98,20 @@ export function FilterBar({
       {/* Active Filters */}
       {hasFilters && (
         <motion.div
-          className="flex flex-wrap items-center gap-2"
+          className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center mt-4' : ''}`}
           initial={{ opacity: 0, height: 0 }}
           animate={{ opacity: 1, height: 'auto' }}
           exit={{ opacity: 0, height: 0 }}
         >
-          <span className="text-sm text-muted-foreground">Active:</span>
+          <span className={`text-sm ${isHeroVariant ? 'text-[#4a3f35]/60' : 'text-muted-foreground'}`}>Active:</span>
 
           {selectedType && (
             <Badge
               variant="secondary"
-              className="gap-1 pl-2 pr-1 h-7 rounded-full bg-earth/10 hover:bg-earth/20 text-earth-dark border-0"
+              className={`gap-1 pl-2 pr-1 h-7 rounded-full border-0 ${isHeroVariant
+                  ? 'bg-white/60 text-[#4a3f35]'
+                  : 'bg-earth/10 hover:bg-earth/20 text-earth-dark'
+                }`}
             >
               <span className="capitalize">{selectedType}</span>
               <Button
@@ -120,7 +129,10 @@ export function FilterBar({
             <Badge
               key={tag}
               variant="secondary"
-              className="gap-1 pl-2 pr-1 h-7 rounded-full bg-sand/50 hover:bg-sand text-foreground/80 border border-border/50"
+              className={`gap-1 pl-2 pr-1 h-7 rounded-full border ${isHeroVariant
+                  ? 'bg-[#957e5e]/10 text-[#957e5e] border-[#957e5e]/20'
+                  : 'bg-sand/50 hover:bg-sand text-foreground/80 border-border/50'
+                }`}
             >
               {tag}
               <Button
@@ -137,7 +149,7 @@ export function FilterBar({
           <Button
             variant="ghost"
             size="sm"
-            className="text-muted-foreground hover:text-foreground h-7"
+            className={`${isHeroVariant ? 'text-[#4a3f35]/60 hover:text-[#4a3f35]' : 'text-muted-foreground hover:text-foreground'} h-7`}
             onClick={clearAll}
           >
             Clear all

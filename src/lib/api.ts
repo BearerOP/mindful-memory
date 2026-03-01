@@ -55,6 +55,7 @@ export interface Content {
   title: string;
   tags: Tag[];
   createdAt: string;
+  extractedMetadata?: ExtractedMetadata;
   userId?: {
     username: string;
   };
@@ -67,6 +68,7 @@ export interface SearchResult {
   link: string;
   tags: Tag[];
   score?: number;
+  extractedMetadata?: ExtractedMetadata;
 }
 
 export interface ExtractPayload {
@@ -74,6 +76,8 @@ export interface ExtractPayload {
   raw_content?: string;
   user_tags?: string[];
   user_notes?: string;
+  base64_image?: string;
+  image_mime_type?: string;
 }
 
 export interface EntityItem {
@@ -101,6 +105,7 @@ export interface ExtractedMetadata {
   sentiment: string;
   source_specific: Record<string, unknown>;
   embedding_text: string;
+  preview_image?: string | null;
   _editable: Record<string, boolean>;
 }
 
@@ -156,6 +161,13 @@ export const contentApi = {
     apiCall<{ search: SearchResult[] }>('/v1/content/search', {
       method: 'POST',
       body: { search: query },
+      token,
+    }),
+
+  reorder: (positions: { contentId: string; position: number }[], token: string) =>
+    apiCall<{ message: string }>('/v1/content/reorder', {
+      method: 'PUT',
+      body: { positions },
       token,
     }),
 };

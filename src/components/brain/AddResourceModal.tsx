@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Link as LinkIcon, Loader2, Sparkles, X, Plus,
@@ -15,6 +15,9 @@ import { Textarea } from '@/components/ui/textarea';
 import {
   Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
 } from '@/components/ui/select';
+import {
+  Tabs, TabsContent, TabsList, TabsTrigger,
+} from '@/components/ui/tabs';
 import { sileo } from 'sileo';
 import { contentTypes, ContentType, contentApi, extractApi, ExtractedMetadata } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
@@ -24,6 +27,7 @@ interface AddResourceModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onSuccess?: () => void;
+  initialContent?: any | null;
 }
 
 type Step = 'input' | 'review' | 'saving';
@@ -34,8 +38,9 @@ const SENTINEL_TYPES = ['article', 'blog', 'video', 'image', 'social_post', 'twe
 const SENTIMENT_OPTIONS = ['positive', 'negative', 'neutral', 'mixed'];
 const INTENT_OPTIONS = ['educational', 'opinion', 'tutorial', 'news', 'research', 'entertainment', 'promotional', 'other'];
 
-export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceModalProps) {
+export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent }: AddResourceModalProps) {
   const { getToken } = useAuth();
+  const isEditing = !!initialContent;
 
   // Step state
   const [step, setStep] = useState<Step>('input');
@@ -46,6 +51,9 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
   const [inputTags, setInputTags] = useState<string[]>([]);
   const [newInputTag, setNewInputTag] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [activeTab, setActiveTab] = useState<'link' | 'image'>('link');
 
   // Step 2: Review/edit metadata
   const [metadata, setMetadata] = useState<ExtractedMetadata | null>(null);
@@ -55,7 +63,42 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
   const [newKeyPoint, setNewKeyPoint] = useState('');
   const [newTag, setNewTag] = useState('');
 
+  // Synchronize state when opening for edit
+  useEffect(() => {
+    if (open && initialContent) {
+      setUrl(initialContent.link);
+      const baseMetadata = initialContent.extractedMetadata || {};
+      setMetadata({
+        title: baseMetadata.title || initialContent.title || 'Untitled',
+        source_type: baseMetadata.source_type || initialContent.type || 'link',
+        tags: baseMetadata.tags || (initialContent.tags || []).map((t: any) => t.title),
+        key_points: baseMetadata.key_points || [],
+        summary: baseMetadata.summary || '',
+        main_topic: baseMetadata.main_topic || '',
+        _editable: baseMetadata._editable || {
+          title: true, summary: true, main_topic: true, key_points: true,
+          tags: true, categories: true, topics: true, author: true,
+          published_date: true, sentiment: true, intent: true, entities: true,
+          content_snippet: true, source_type: true,
+        },
+        source_specific: baseMetadata.source_specific || {},
+        embedding_text: baseMetadata.embedding_text || '',
+        sentiment: baseMetadata.sentiment || 'neutral',
+        intent: baseMetadata.intent || 'other',
+        categories: baseMetadata.categories || [],
+        topics: baseMetadata.topics || [],
+        entities: baseMetadata.entities || [],
+        preview_image: baseMetadata.preview_image || initialContent.preview_image || null,
+      } as any);
+      setStep('review');
+    } else if (open && !initialContent) {
+      // Form reset happens in handleClose, but good as a safety
+      // resetForm(); // Avoid infinite loops, handleClose is enough
+    }
+  }, [open, initialContent]);
+
   const resetForm = () => {
+
     setStep('input');
     setUrl('');
     setNotes('');
@@ -66,6 +109,9 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
     setDetailsOpen(false);
     setAdvancedOpen(false);
     setNewTag('');
+    setSelectedFile(null);
+    setImagePreview(null);
+    setActiveTab('link');
   };
 
   const handleClose = () => {
@@ -82,9 +128,26 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
     }
   };
 
+  const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        sileo.error({ title: 'File too large', description: 'Maximum image size is 5MB.' });
+        return;
+      }
+      setSelectedFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
   // ─── Step 1: Analyze button ────────────────────────────────────────────────
   const handleAnalyze = async () => {
-    if (!url.trim()) return;
+    if (activeTab === 'link' && !url.trim()) return;
+    if (activeTab === 'image' && !imagePreview) return;
     const token = getToken();
     if (!token) {
       sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
@@ -93,11 +156,21 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
 
     setIsAnalyzing(true);
     try {
+      let base64_image = undefined;
+      let image_mime_type = undefined;
+
+      if (activeTab === 'image' && imagePreview) {
+        base64_image = imagePreview.includes('base64,') ? imagePreview.split('base64,')[1] : imagePreview;
+        image_mime_type = selectedFile?.type || 'image/jpeg';
+      }
+
       // PRIMARY: in-house Gemini extraction
       const result = await extractApi.extract({
-        url: url.trim(),
+        url: activeTab === 'link' ? url.trim() : undefined,
         user_tags: inputTags,
         user_notes: notes.trim() || undefined,
+        base64_image,
+        image_mime_type,
       }, token);
 
       if (result.success && result.metadata) {
@@ -216,8 +289,10 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
 
   // ─── Step 3: Save ─────────────────────────────────────────────────────────
   const handleSave = async () => {
-    if (!url.trim() || !metadata?.title?.trim()) {
-      sileo.error({ title: 'Missing fields', description: 'Please provide a URL and title.' });
+    const finalUrl = url.trim() || metadata?.preview_image;
+
+    if (!finalUrl || !metadata?.title?.trim()) {
+      sileo.error({ title: 'Missing fields', description: 'Please provide a URL or upload an image, and ensure the title is filled.' });
       return;
     }
     const token = getToken();
@@ -231,22 +306,29 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
       // Map extracted source_type → app content types
       const mappedType = mapSourceType(metadata.source_type);
 
-      await contentApi.create({
-        link: url,
+      const payload = {
+        link: finalUrl,
         type: mappedType,
         title: metadata.title,
         tags: metadata.tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
-        contentId: crypto.randomUUID(),
-        createdAt: new Date().toISOString(),
+        contentId: isEditing ? initialContent.contentId : crypto.randomUUID(),
+        createdAt: isEditing ? initialContent.createdAt : new Date().toISOString(),
         extractedMetadata: metadata,
-      } as any, token);
+      };
 
-      sileo.success({ title: 'Saved to Brain! 🧠', description: 'Your resource has been captured and indexed.' });
+      if (isEditing) {
+        await contentApi.update(payload as any, token);
+        sileo.success({ title: 'Updated!', description: 'Changes have been saved.' });
+      } else {
+        await contentApi.create(payload as any, token);
+        sileo.success({ title: 'Saved to Brain! 🧠', description: 'Your resource has been captured and indexed.' });
+      }
+
       onSuccess?.();
       handleClose();
     } catch (error) {
       setStep('review');
-      sileo.error({ title: 'Failed to save', description: error instanceof Error ? error.message : 'Could not save the resource.' });
+      sileo.error({ title: isEditing ? 'Update failed' : 'Failed to save', description: error instanceof Error ? error.message : 'Could not save the resource.' });
     }
   };
 
@@ -272,7 +354,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                 </Button>
               )}
               <DialogTitle className="text-2xl font-serif text-foreground flex-1">
-                {step === 'input' ? 'Capture new resource' : 'Review & confirm'}
+                {isEditing ? 'Edit resource' : (step === 'input' ? 'Capture new resource' : 'Review & confirm')}
               </DialogTitle>
               {step === 'review' && (
                 <span className="text-xs bg-earth/10 text-earth-dark px-3 py-1 rounded-full font-medium">
@@ -293,23 +375,69 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                   exit={{ opacity: 0, x: -20 }}
                   className="space-y-5"
                 >
-                  {/* URL */}
-                  <div className="space-y-2">
-                    <Label htmlFor="url">Paste a link</Label>
-                    <div className="flex gap-2">
-                      <div className="relative flex-1">
-                        <LinkIcon className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                        <Input
-                          id="url"
-                          type="url"
-                          placeholder="https://..."
-                          value={url}
-                          onChange={e => setUrl(e.target.value)}
-                          className="pl-10 rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm"
-                          onKeyDown={e => e.key === 'Enter' && handleAnalyze()}
-                        />
-                      </div>
-                    </div>
+                  {/* Source Input */}
+                  <div className="space-y-4">
+                    <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="w-full">
+                      <TabsList className="grid w-full grid-cols-2 rounded-xl mb-4 bg-sand/30 p-1">
+                        <TabsTrigger value="link" className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all py-2">
+                          <LinkIcon className="w-4 h-4 mr-2" /> Link
+                        </TabsTrigger>
+                        <TabsTrigger
+                          value="image"
+                          disabled
+                          className="rounded-lg data-[state=active]:bg-white data-[state=active]:shadow-sm transition-all py-2 opacity-50 cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          <Plus className="w-4 h-4" /> Image
+                          <Badge variant="secondary" className="text-[10px] px-1.5 py-0 h-4 bg-earth/10 text-earth border-none">Coming Soon</Badge>
+                        </TabsTrigger>
+                      </TabsList>
+
+                      <TabsContent value="link" className="mt-0 focus-visible:outline-none">
+                        <div className="space-y-2">
+                          <Label htmlFor="url">Resource URL</Label>
+                          <div className="relative group">
+                            <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-muted-foreground group-focus-within:text-earth">
+                              <LinkIcon className="w-4 h-4" />
+                            </div>
+                            <Input
+                              id="url"
+                              placeholder="Paste a link (YouTube, Article, etc.)"
+                              value={url}
+                              onChange={e => setUrl(e.target.value)}
+                              className="pl-10 rounded-xl h-12 bg-white/50 border-earth/20 focus-visible:ring-earth/30 shadow-sm transition-all"
+                              onKeyDown={e => e.key === 'Enter' && handleAnalyze()}
+                            />
+                          </div>
+                        </div>
+                      </TabsContent>
+
+                      <TabsContent value="image" className="mt-0 focus-visible:outline-none">
+                        <div className="space-y-2">
+                          <Label>Upload Image</Label>
+                          <div className="relative">
+                            {!imagePreview ? (
+                              <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-earth/20 rounded-2xl cursor-pointer bg-white/50 hover:bg-white/80 hover:border-earth/40 transition-all border-spacing-4">
+                                <Plus className="w-8 h-8 text-earth/40 mb-2" />
+                                <span className="text-sm text-muted-foreground">Click to select or drag & drop</span>
+                                <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+                              </label>
+                            ) : (
+                              <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-earth/20 group animate-in fade-in zoom-in duration-300">
+                                <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
+                                <Button
+                                  variant="destructive"
+                                  size="icon"
+                                  className="absolute top-2 right-2 rounded-full opacity-0 group-hover:opacity-100 transition-opacity shadow-lg"
+                                  onClick={() => { setSelectedFile(null); setImagePreview(null); }}
+                                >
+                                  <X className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </TabsContent>
+                    </Tabs>
                   </div>
 
                   {/* Optional tags */}
@@ -355,7 +483,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                   {/* Analyze button */}
                   <Button
                     onClick={handleAnalyze}
-                    disabled={!url.trim() || isAnalyzing}
+                    disabled={(activeTab === 'link' ? !url.trim() : !selectedFile) || isAnalyzing}
                     className="w-full rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
                   >
                     {isAnalyzing ? (
@@ -389,6 +517,20 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                       Quick Review
                     </div>
 
+                    {/* Image Preview */}
+                    {metadata.preview_image && (
+                      <div className="relative aspect-video rounded-2xl overflow-hidden bg-sand/20 border border-earth/10">
+                        <img
+                          src={metadata.preview_image}
+                          alt="Preview"
+                          className="w-full h-full object-cover"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      </div>
+                    )}
+
                     {/* Title */}
                     <div className="space-y-1.5">
                       <Label>Title</Label>
@@ -414,7 +556,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                     <div className="space-y-1.5">
                       <Label>Tags</Label>
                       <div className="flex flex-wrap gap-2 mb-2">
-                        {metadata.tags.map(tag => (
+                        {(metadata.tags || []).map(tag => (
                           <Badge key={tag} variant="secondary" className="gap-1 pr-1 bg-sand/50 text-earth-dark rounded-full text-xs">
                             {tag}
                             <Button variant="ghost" size="icon" className="h-4 w-4 p-0 hover:bg-transparent" onClick={() => removeTag(tag)}>
@@ -490,7 +632,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                             <div className="space-y-1.5">
                               <Label>Key Points</Label>
                               <div className="space-y-2">
-                                {metadata.key_points.map((kp, idx) => (
+                                {(metadata.key_points || []).map((kp, idx) => (
                                   <div key={idx} className="flex gap-2 items-start">
                                     {editingKeyPoint === idx ? (
                                       <Input
@@ -569,7 +711,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                             <div className="space-y-1.5">
                               <Label>Categories</Label>
                               <div className="flex flex-wrap gap-2">
-                                {metadata.categories.map(c => (
+                                {(metadata.categories || []).map(c => (
                                   <Badge key={c} variant="outline" className="rounded-full border-earth/30 text-earth-dark capitalize">
                                     {c}
                                   </Badge>
@@ -578,7 +720,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                             </div>
 
                             {/* Entities */}
-                            {metadata.entities.length > 0 && (
+                            {(metadata.entities || []).length > 0 && (
                               <div className="space-y-1.5">
                                 <Label>Entities</Label>
                                 <div className="flex flex-wrap gap-2">
@@ -619,7 +761,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess }: AddResourceM
                             <div className="space-y-1.5">
                               <Label>Topics</Label>
                               <div className="flex flex-wrap gap-2">
-                                {metadata.topics.map(t => (
+                                {(metadata.topics || []).map(t => (
                                   <Badge key={t} variant="outline" className="rounded-full border-earth/20 text-xs">
                                     {t}
                                   </Badge>

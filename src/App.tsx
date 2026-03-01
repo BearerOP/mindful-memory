@@ -25,7 +25,7 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <AuthProvider>
       <TooltipProvider>
-        <Toaster theme='dark' position="bottom-left" />
+        <Toaster position="bottom-left"/>
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />

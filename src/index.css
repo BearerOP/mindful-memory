@@ -159,6 +159,36 @@
         hsl(var(--sand-light)) 100%);
   }
 
+  /* Vibrant Hero Gradient (Pink-Purple-Red) */
+  .bg-vibrant-hero {
+    background: linear-gradient(225deg, #f2f0f5 0%, #957e5e 50%, #9b8768 100%);
+    background-size: 200% 200%;
+    animation: gradient-move 15s ease infinite;
+  }
+
+  @keyframes gradient-move {
+    0% {
+      background-position: 0% 50%;
+    }
+
+    50% {
+      background-position: 100% 50%;
+    }
+
+    100% {
+      background-position: 0% 50%;
+    }
+  }
+
+  .font-serif-premium {
+    font-family: 'HouseOfMontagueDEMO', Georgia, serif;
+  }
+
+  .rounded-t-3xl {
+    border-top-left-radius: 3rem;
+    border-top-right-radius: 3rem;
+  }
+
   /* Soft shadow wrapper */
   .glow-purple {
     box-shadow: 0 0 40px -10px hsl(var(--earth) / 0.2);
@@ -166,9 +196,9 @@
 
   .glow-soft {
     box-shadow:
-      0 4px 6px -1px hsl(270 50% 50% / 0.1),
-      0 2px 4px -2px hsl(270 50% 50% / 0.1),
-      0 0 0 1px hsl(270 30% 90% / 0.5);
+      0 4px 6px -1px hsl(35 18% 49% / 0.1),
+      0 2px 4px -2px hsl(35 18% 49% / 0.1),
+      0 0 0 1px hsl(40 25% 87% / 0.5);
   }
 
   /* Hover lift animation */
@@ -179,16 +209,16 @@
   .hover-lift:hover {
     @apply -translate-y-1;
     box-shadow:
-      0 20px 25px -5px hsl(270 50% 50% / 0.1),
-      0 8px 10px -6px hsl(270 50% 50% / 0.1);
+      0 20px 25px -5px hsl(35 18% 49% / 0.1),
+      0 8px 10px -6px hsl(35 18% 49% / 0.1);
   }
 
   /* Shimmer animation for skeletons */
   .shimmer {
     background: linear-gradient(90deg,
-        hsl(270 30% 94%) 0%,
-        hsl(270 40% 97%) 50%,
-        hsl(270 30% 94%) 100%);
+        hsl(40 25% 94%) 0%,
+        hsl(40 30% 97%) 50%,
+        hsl(40 25% 94%) 100%);
     background-size: 200% 100%;
     animation: shimmer 1.5s ease-in-out infinite;
   }
@@ -245,17 +275,17 @@
 }
 
 ::-webkit-scrollbar-track {
-  background: hsl(270 20% 95%);
+  background: hsl(40 25% 94%);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb {
-  background: hsl(270 30% 80%);
+  background: hsl(35 18% 75%);
   border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: hsl(270 40% 70%);
+  background: hsl(35 18% 49%);
 }
 
 /* Masonry grid styles */

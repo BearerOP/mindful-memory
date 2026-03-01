@@ -1,5 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Content, contentApi, SearchResult } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDebounce } from './useDebounce';
@@ -100,6 +100,7 @@ export function useContent(
             type: r.type,
             title: r.title,
             tags: r.tags,
+            extractedMetadata: r.extractedMetadata,
             createdAt: new Date().toISOString(),
           }));
           setSearchResults(results);
@@ -116,23 +117,25 @@ export function useContent(
   }, [debouncedSearch, getToken, allContent]);
 
   // Filter content by type and tags
-  const filteredContent = (allContent || []).filter((item) => {
-    // Type filter
-    if (selectedType && item.type !== selectedType) {
-      return false;
-    }
+  const filteredContent = useMemo(() => {
+    return (allContent || []).filter((item) => {
+      // Type filter
+      if (selectedType && item.type !== selectedType) {
+        return false;
+      }
 
-    // Tag filter
-    if (selectedTags.length > 0) {
-      const itemTagTitles = item.tags.map((t) => t.title.toLowerCase());
-      const hasAllTags = selectedTags.every((tag) =>
-        itemTagTitles.includes(tag.toLowerCase())
-      );
-      if (!hasAllTags) return false;
-    }
+      // Tag filter
+      if (selectedTags.length > 0) {
+        const itemTagTitles = item.tags.map((t) => t.title.toLowerCase());
+        const hasAllTags = selectedTags.every((tag) =>
+          itemTagTitles.includes(tag.toLowerCase())
+        );
+        if (!hasAllTags) return false;
+      }
 
-    return true;
-  });
+      return true;
+    });
+  }, [allContent, selectedType, selectedTags]);
 
   return {
     content: filteredContent,
