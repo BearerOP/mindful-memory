@@ -81,183 +81,186 @@ export default function Brain() {
   }, [debouncedSearch, selectedType, selectedTags]);
 
   return (
-    <motion.div
-      className="min-h-screen relative overflow-x-hidden selection:bg-[#957e5e]/30 bg-white"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.8 }}
-    >
-      {/* ─── Earthy Glow Background ─── */}
-      <div
-        className="absolute inset-0 z-0 pointer-events-none"
-        style={{
-          backgroundImage: `
-            radial-gradient(125% 125% at 50% 90%, #ffffff 40%, #957e5e 100%)
-          `,
-          backgroundSize: "100% 100%",
-          opacity: 0.6,
-        }}
-      />
+    <div className="min-h-screen bg-[#f5f0eb] p-4 md:p-8 flex items-center justify-center">
+      {/* ─── Mockup Frame Wrapper ─── */}
+      <motion.div
+        className="relative p-[6px] bg-white/20 backdrop-blur-md rounded-[2.5rem] shadow-3xl border border-white/30 w-full max-w-7xl mx-auto overflow-hidden"
+        initial={{ opacity: 0, scale: 0.98 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.8 }}
+      >
+        <div className="relative bg-white rounded-[2rem] overflow-hidden shadow-inner border border-border/50 flex flex-col min-h-[90vh]">
+          {/* ─── Window Header (Dots) ─── */}
+          <div className="h-12 border-b border-border/10 bg-sand/5 flex items-center px-6 gap-2 shrink-0">
+            <div className="w-3 h-3 rounded-full bg-red-400/80"></div>
+            <div className="w-3 h-3 rounded-full bg-yellow-400/80"></div>
+            <div className="w-3 h-3 rounded-full bg-green-400/80"></div>
+          </div>
 
-      {/* ─── Hero Section ─── */}
-      <section className="relative pt-32 pb-48 px-4 min-h-[60vh] flex flex-col items-center justify-center text-center z-10">
-        <motion.div
-          className="relative z-10 max-w-4xl w-full"
-          variants={containerVariants}
-          initial="hidden"
-          animate="visible"
-        >
-          {/* Hero Text */}
-          <motion.h1
-            className="text-5xl md:text-7xl font-serif-premium text-[#4a3f35] mb-8 tracking-tight leading-[1.1]"
-            variants={itemVariants}
-          >
-            Your digital mind, <br />
-            <span className="italic opacity-90 text-[#957e5e]">beautifully organized.</span>
-          </motion.h1>
+          {/* ─── Dashboard Content (scrollable) ─── */}
+          <div className="flex-1 overflow-y-auto selection:bg-[#957e5e]/30">
+            {/* ─── Earthy Glow Background ─── */}
+            <div
+              className="absolute inset-0 z-0 pointer-events-none"
+              style={{
+                backgroundImage: `radial-gradient(125% 125% at 50% 90%, #ffffff 40%, #957e5e 100%)`,
+                backgroundSize: "100% 100%",
+                opacity: 0.4,
+              }}
+            />
 
-          {/* Centered Search Bar */}
-          <motion.div
-            ref={searchRef}
-            className="w-full max-w-2xl mx-auto mb-8"
-            variants={itemVariants}
-          >
-            <form onSubmit={handleSearch} className="group">
-              <div className="relative flex items-center">
-                <div className="absolute left-5 text-[#4a3f35]/50 group-focus-within:text-[#4a3f35] transition-colors">
-                  <Search className="w-6 h-6" />
-                </div>
-                <Input
-                  type="text"
-                  placeholder="Ask your second brain..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="w-full h-16 pl-14 pr-6 rounded-2xl bg-white/60 backdrop-blur-md border border-[#957e5e]/20 text-[#4a3f35] placeholder:text-[#4a3f35]/40 focus-visible:ring-[#957e5e]/30 focus-visible:bg-white transition-all text-lg shadow-2xl"
-                />
-                <div className="absolute right-4 flex items-center gap-2">
+            {/* ─── Header ─── */}
+            <motion.header
+              className="sticky top-0 left-0 right-0 z-40 px-6 py-4 bg-white/40 backdrop-blur-md border-b border-earth/5"
+            >
+              <div className="flex items-center justify-between">
+                <motion.div
+                  className="flex items-center gap-3 cursor-pointer"
+                  whileHover={{ scale: 1.02 }}
+                  onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
+                >
+                  <div className="w-10 h-10 rounded-xl bg-white/40 backdrop-blur-md flex items-center justify-center border border-[#957e5e]/20 shadow-sm overflow-hidden">
+                    <img src="/logo.svg" className="w-5 h-5" alt="Logo" />
+                  </div>
+                  <span className="font-serif text-[#4a3f35] text-lg font-medium tracking-tight">
+                    Ankit's Brain
+                  </span>
+                </motion.div>
 
-                  <Button size="icon" className="w-10 h-10 rounded-xl bg-[#957e5e] text-white hover:bg-[#4a3f35] shadow-lg transition-transform active:scale-95">
-                    <PaperPlaneIcon className="w-5 h-5" />
+                <div className="flex items-center gap-3">
+                  <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5">
+                    <Share2 className="w-5 h-5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={() => navigate('/settings')}>
+                    <Settings className="w-5 h-5" />
+                  </Button>
+                  <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={handleSignOut}>
+                    <LogOut className="w-5 h-5" />
                   </Button>
                 </div>
               </div>
-            </form>
-          </motion.div>
+            </motion.header>
 
-          {/* Integrated Filter Chips */}
-          <motion.div variants={itemVariants} className="flex justify-center">
-            <FilterBar
-              selectedType={selectedType}
-              onTypeChange={setSelectedType}
-              selectedTags={selectedTags}
-              onTagsChange={setSelectedTags}
-              isHeroVariant
-            />
-          </motion.div>
-        </motion.div>
-      </section>
-
-      {/* ─── Header (Logo & Actions Only) ─── */}
-      <motion.header
-        className="fixed top-0 left-0 right-0 z-40 transition-all duration-300 px-6 py-4"
-        initial={{ y: -100 }}
-        animate={{ y: 0 }}
-      >
-        <div className="max-w-7xl mx-auto flex items-center justify-between">
-          <motion.div
-            className="flex items-center gap-3 cursor-pointer"
-            whileHover={{ scale: 1.02 }}
-            onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
-          >
-            <div className="w-10 h-10 rounded-xl bg-white/40 backdrop-blur-md flex items-center justify-center border border-[#957e5e]/20 shadow-sm">
-              <BrainIcon className="w-5 h-5 text-[#957e5e]" />
-            </div>
-            <span className="font-serif text-[#4a3f35] text-lg font-medium tracking-tight">
-              Ankit's Brain
-            </span>
-          </motion.div>
-
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5">
-              <Share2 className="w-5 h-5" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={() => navigate('/settings')}>
-              <Settings className="w-5 h-5" />
-            </Button>
-            <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={handleSignOut}>
-              <LogOut className="w-5 h-5" />
-            </Button>
-          </div>
-        </div>
-      </motion.header>
-
-      {/* ─── Main Content (Grid in Rounded Container) ─── */}
-      <motion.main
-        className="relative -mt-24 z-20 min-h-screen bg-white/90 backdrop-blur-xl rounded-t-[3rem] pt-16 px-4 md:px-8 border-t border-white shadow-[0_-20px_50px_-20px_rgba(149,126,94,0.15)]"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
-      >
-        <div className="max-w-7xl mx-auto">
-          <div className="flex items-center justify-between mb-8">
-            <div className="flex items-center gap-6">
-              <button
-                onClick={() => setActiveTab('added')}
-                className={`transition-all pb-2 border-b-2 ${activeTab === 'added' ? 'text-[#4a3f35] font-semibold border-[#957e5e]' : 'text-[#4a3f35]/40 border-transparent hover:text-[#4a3f35] font-medium'}`}
+            {/* ─── Hero Section (Condensed inside frame) ─── */}
+            <section className="relative pt-16 pb-24 px-4 flex flex-col items-center justify-center text-center z-10">
+              <motion.div
+                className="relative z-10 max-w-3xl w-full"
+                variants={containerVariants}
+                initial="hidden"
+                animate="visible"
               >
-                Recently added
-              </button>
-              <button
-                onClick={() => setActiveTab('saved')}
-                className={`transition-all pb-2 border-b-2 ${activeTab === 'saved' ? 'text-[#4a3f35] font-semibold border-[#957e5e]' : 'text-[#4a3f35]/40 border-transparent hover:text-[#4a3f35] font-medium'}`}
-              >
-                Saved Resources
-              </button>
-            </div>
+                <motion.h1
+                  className="text-4xl md:text-6xl font-serif-premium text-[#4a3f35] mb-8 tracking-tight leading-[1.1]"
+                  variants={itemVariants}
+                >
+                  Your digital mind, <br />
+                  <span className="italic opacity-90 text-[#957e5e]">beautifully organized.</span>
+                </motion.h1>
 
-            <div className="flex items-center gap-4">
-              <div className="flex bg-[#957e5e]/10 p-1 rounded-lg">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`h-8 w-8 p-0 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/50 hover:text-[#957e5e]'}`}
-                  onClick={() => setViewMode('grid')}
-                >
-                  <LayoutGrid className="w-4 h-4" />
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`h-8 w-8 p-0 rounded-md transition-all ${viewMode === 'list' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/50 hover:text-[#957e5e]'}`}
-                  onClick={() => setViewMode('list')}
-                >
-                  <List className="w-4 h-4" />
-                </Button>
+                <motion.div ref={searchRef} className="w-full max-w-xl mx-auto mb-8" variants={itemVariants}>
+                  <form onSubmit={handleSearch} className="group">
+                    <div className="relative flex items-center">
+                      <div className="absolute left-5 text-[#4a3f35] group-focus-within:text-[#957e5e] transition-colors z-10 pointer-events-none">
+                        <Search className="w-6 h-6" />
+                      </div>
+                      <Input
+                        type="text"
+                        placeholder="Ask your second brain..."
+                        value={searchQuery}
+                        onChange={(e) => setSearchQuery(e.target.value)}
+                        className="w-full h-14 pl-14 pr-6 rounded-2xl bg-white/60 backdrop-blur-md border border-[#957e5e]/20 text-[#4a3f35] placeholder:text-[#4a3f35]/40 focus-visible:ring-[#957e5e]/30 focus-visible:bg-white transition-all text-lg shadow-xl"
+                      />
+                      <div className="absolute right-4 flex items-center gap-2">
+                        <Button size="icon" className="w-8 h-8 rounded-lg bg-[#957e5e] text-white hover:bg-[#4a3f35] shadow-lg transition-transform active:scale-95">
+                          <PaperPlaneIcon className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  </form>
+                </motion.div>
+
+                <motion.div variants={itemVariants} className="flex justify-center">
+                  <FilterBar
+                    selectedType={selectedType}
+                    onTypeChange={setSelectedType}
+                    selectedTags={selectedTags}
+                    onTagsChange={setSelectedTags}
+                    isHeroVariant
+                  />
+                </motion.div>
+              </motion.div>
+            </section>
+
+            {/* ─── Main Content ─── */}
+            <motion.main
+              className="relative z-20 bg-white/95 backdrop-blur-xl rounded-t-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]"
+              variants={containerVariants}
+              initial="hidden"
+              animate="visible"
+            >
+              <div className="max-w-6xl mx-auto">
+                <div className="flex items-center justify-between mb-8">
+                  <div className="flex items-center gap-6">
+                    {['added', 'saved'].map((tab) => (
+                      <button
+                        key={tab}
+                        onClick={() => setActiveTab(tab as any)}
+                        className={`transition-all pb-2 border-b-2 text-sm uppercase tracking-wider ${activeTab === tab ? 'text-[#4a3f35] font-bold border-[#957e5e]' : 'text-[#4a3f35]/30 border-transparent hover:text-[#4a3f35] font-medium'}`}
+                      >
+                        {tab === 'added' ? 'Recently added' : 'Saved Resources'}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex items-center gap-4">
+                    <div className="flex bg-[#957e5e]/5 p-1 rounded-lg border border-earth/5">
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={`h-7 w-7 p-0 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
+                        onClick={() => setViewMode('grid')}
+                      >
+                        <LayoutGrid className="w-3.5 h-3.5" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className={`h-7 w-7 p-0 rounded-md transition-all ${viewMode === 'list' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
+                        onClick={() => setViewMode('list')}
+                      >
+                        <List className="w-3.5 h-3.5" />
+                      </Button>
+                    </div>
+
+                    <button className="flex items-center gap-2 text-[#4a3f35]/50 hover:text-[#4a3f35] transition-all text-[11px] uppercase tracking-widest font-bold group">
+                      Browse all <Plus className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform" />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pb-24">
+                  <ContentGrid
+                    searchQuery={searchQuery}
+                    selectedType={selectedType}
+                    selectedTags={selectedTags}
+                    viewMode={viewMode}
+                    activeTab={activeTab}
+                    onAdd={() => setIsAddModalOpen(true)}
+                    onEdit={(content) => {
+                      setEditContent(content);
+                      setIsAddModalOpen(true);
+                    }}
+                  />
+                </div>
               </div>
-
-              <button className="flex items-center gap-2 text-[#4a3f35]/50 hover:text-[#4a3f35] transition-all text-sm font-medium group">
-                Browse all <Plus className="w-4 h-4 group-hover:rotate-90 transition-transform" />
-              </button>
-            </div>
+            </motion.main>
           </div>
-
-          <ContentGrid
-            searchQuery={searchQuery}
-            selectedType={selectedType}
-            selectedTags={selectedTags}
-            viewMode={viewMode}
-            activeTab={activeTab}
-            onEdit={(content) => {
-              setEditContent(content);
-              setIsAddModalOpen(true);
-            }}
-          />
         </div>
-      </motion.main>
+      </motion.div>
 
       {/* Floating Add Button */}
       <motion.div
-        className="fixed bottom-6 right-6 z-50"
+        className="fixed bottom-12 right-12 z-50"
         initial={{ scale: 0 }}
         animate={{ scale: 1 }}
         transition={{ type: 'spring', delay: 0.5 }}
@@ -271,7 +274,6 @@ export default function Brain() {
         </Button>
       </motion.div>
 
-      {/* Add Resource Modal */}
       <AddResourceModal
         open={isAddModalOpen}
         onOpenChange={(open) => {
@@ -281,6 +283,6 @@ export default function Brain() {
         onSuccess={handleAddSuccess}
         initialContent={editContent}
       />
-    </motion.div>
+    </div>
   );
 }

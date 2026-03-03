@@ -33,6 +33,12 @@ async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
+
+    // If it's a validation error with an errors array, pick the first descriptive message
+    if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
+      throw new Error(error.errors[0].message || error.message || 'Validation error');
+    }
+
     throw new Error(error.message || `HTTP error! status: ${response.status}`);
   }
 
@@ -40,7 +46,7 @@ async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T
 }
 
 // Content types matching your backend
-export const contentTypes = ["image", "video", "article", "audio", "product", "youtube", "social", "link"] as const;
+export const contentTypes = ["image", "video", "article", "audio", "product", "youtube", "social", "link", "portfolio"] as const;
 export type ContentType = typeof contentTypes[number];
 
 export interface Tag {

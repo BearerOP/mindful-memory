@@ -33,7 +33,7 @@ interface AddResourceModalProps {
 type Step = 'input' | 'review' | 'saving';
 
 const SENTINEL_TYPES = ['article', 'blog', 'video', 'image', 'social_post', 'tweet', 'reel',
-  'pdf', 'note', 'product', 'research_paper', 'news', 'podcast', 'other'];
+  'pdf', 'note', 'product', 'research_paper', 'news', 'podcast', 'portfolio', 'other'];
 
 const SENTIMENT_OPTIONS = ['positive', 'negative', 'neutral', 'mixed'];
 const INTENT_OPTIONS = ['educational', 'opinion', 'tutorial', 'news', 'research', 'entertainment', 'promotional', 'other'];

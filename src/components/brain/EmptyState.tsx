@@ -4,9 +4,10 @@ import { Button } from '@/components/ui/button';
 
 interface EmptyStateProps {
   hasFilters: boolean;
+  onAdd?: () => void;
 }
 
-export function EmptyState({ hasFilters }: EmptyStateProps) {
+export function EmptyState({ hasFilters, onAdd }: EmptyStateProps) {
   if (hasFilters) {
     return (
       <motion.div
@@ -44,8 +45,7 @@ export function EmptyState({ hasFilters }: EmptyStateProps) {
       >
         <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center glow-purple">
           {/* <Brain className="w-12 h-12 text-primary" /> */}
-          <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
-
+          <img src="/logo.svg" className="w-12 h-12" alt="Logo" />
         </div>
         <motion.div
           className="absolute -top-2 -right-2"
@@ -64,7 +64,8 @@ export function EmptyState({ hasFilters }: EmptyStateProps) {
 
       <Button
         size="lg"
-        className="rounded-xl glow-purple hover:scale-105 transition-transform"
+        className="rounded-xl glow-purple hover:scale-105 transition-transform bg-earth text-white"
+        onClick={() => onAdd?.()}
       >
         <Plus className="w-5 h-5 mr-2" />
         Add your first resource

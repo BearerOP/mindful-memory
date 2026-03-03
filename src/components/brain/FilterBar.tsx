@@ -9,6 +9,7 @@ import {
   Link as LinkIcon,
   MessageSquare,
   X,
+  Briefcase,
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -31,6 +32,7 @@ const typeIcons: Record<ContentType, React.ReactNode> = {
   audio: <Music className="w-3.5 h-3.5" />,
   link: <LinkIcon className="w-3.5 h-3.5" />,
   social: <MessageSquare className="w-3.5 h-3.5" />,
+  portfolio: <Briefcase className="w-3.5 h-3.5" />,
 };
 
 export function FilterBar({
@@ -79,12 +81,12 @@ export function FilterBar({
               variant={selectedType === type ? 'default' : 'outline'}
               size="sm"
               className={`rounded-full h-9 px-4 gap-2 border-border/50 text-xs font-medium transition-all ${isHeroVariant
-                  ? selectedType === type
-                    ? 'bg-[#957e5e] text-white shadow-lg border-[#957e5e]'
-                    : 'bg-white/40 backdrop-blur-md text-[#4a3f35] border-[#957e5e]/20 hover:bg-white/60 hover:border-[#957e5e]/40'
-                  : selectedType === type
-                    ? 'bg-earth shadow-md text-white hover:bg-earth-dark'
-                    : 'bg-white shadow-sm text-foreground/70 hover:bg-earth/5 hover:text-earth hover:border-earth/30'
+                ? selectedType === type
+                  ? 'bg-[#957e5e] text-white shadow-lg border-[#957e5e]'
+                  : 'bg-white/40 backdrop-blur-md text-[#4a3f35] border-[#957e5e]/20 hover:bg-white/60 hover:border-[#957e5e]/40'
+                : selectedType === type
+                  ? 'bg-earth shadow-md text-white hover:bg-earth-dark'
+                  : 'bg-white shadow-sm text-foreground/70 hover:bg-earth/5 hover:text-earth hover:border-earth/30'
                 }`}
               onClick={() => handleTypeClick(type)}
             >
@@ -109,8 +111,8 @@ export function FilterBar({
             <Badge
               variant="secondary"
               className={`gap-1 pl-2 pr-1 h-7 rounded-full border-0 ${isHeroVariant
-                  ? 'bg-white/60 text-[#4a3f35]'
-                  : 'bg-earth/10 hover:bg-earth/20 text-earth-dark'
+                ? 'bg-white/60 text-[#4a3f35]'
+                : 'bg-earth/10 hover:bg-earth/20 text-earth-dark'
                 }`}
             >
               <span className="capitalize">{selectedType}</span>
@@ -130,8 +132,8 @@ export function FilterBar({
               key={tag}
               variant="secondary"
               className={`gap-1 pl-2 pr-1 h-7 rounded-full border ${isHeroVariant
-                  ? 'bg-[#957e5e]/10 text-[#957e5e] border-[#957e5e]/20'
-                  : 'bg-sand/50 hover:bg-sand text-foreground/80 border-border/50'
+                ? 'bg-[#957e5e]/10 text-[#957e5e] border-[#957e5e]/20'
+                : 'bg-sand/50 hover:bg-sand text-foreground/80 border-border/50'
                 }`}
             >
               {tag}

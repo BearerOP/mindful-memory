@@ -46,6 +46,7 @@ interface ContentGridProps {
   activeTab?: 'added' | 'saved';
   onRefetch?: () => void;
   onEdit?: (content: Content) => void;
+  onAdd?: () => void;
 }
 
 const containerVariants = {
@@ -65,6 +66,7 @@ export function ContentGrid({
   viewMode = 'grid',
   activeTab = 'added',
   onEdit,
+  onAdd,
 }: ContentGridProps) {
   const { getToken } = useAuth();
   const {
@@ -198,7 +200,7 @@ export function ContentGrid({
   }
 
   if (!filteredContent || filteredContent.length === 0) {
-    return <EmptyState hasFilters={!!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab === 'saved'} />;
+    return <EmptyState onAdd={onAdd} hasFilters={!!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab === 'saved'} />;
   }
 
   const activeItem = activeId ? items.find(i => i.contentId === activeId) : null;
