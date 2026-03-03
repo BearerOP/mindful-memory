@@ -107,7 +107,7 @@ export default function Login() {
               variants={itemVariants}
               className="flex justify-center mb-4"
             >
-              <div className="w-16 h-16 rounded-2xl bg-earth flex items-center justify-center shadow-md">
+              <div className="w-16 h-16 rounded-2xl bg-earth/30 flex items-center justify-center shadow-md">
                 <img src="/logo.svg" className="w-10 h-10" alt="Logo" />
               </div>
             </motion.div>
