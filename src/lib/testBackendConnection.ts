@@ -1,5 +1,4 @@
-// Quick utility to test backend connectivity
-const API_BASE_URL = 'http://localhost:3000';
+import { API_BASE_URL } from './api';
 export async function testBackendConnection(): Promise<{
   success: boolean;
   url: string;
@@ -7,7 +6,7 @@ export async function testBackendConnection(): Promise<{
   latency?: number;
 }> {
   const startTime = Date.now();
-  
+
   try {
     // Try a simple GET request to check if backend is reachable
     const response = await fetch(`${API_BASE_URL}/v1/content`, {
@@ -16,9 +15,9 @@ export async function testBackendConnection(): Promise<{
         'Content-Type': 'application/json',
       },
     });
-    
+
     const latency = Date.now() - startTime;
-    
+
     // Even if unauthorized, if we get a response, the backend is reachable
     if (response.status === 401 || response.status === 403) {
       return {
@@ -28,7 +27,7 @@ export async function testBackendConnection(): Promise<{
         latency,
       };
     }
-    
+
     if (response.ok) {
       return {
         success: true,
@@ -37,7 +36,7 @@ export async function testBackendConnection(): Promise<{
         latency,
       };
     }
-    
+
     return {
       success: true,
       url: API_BASE_URL,
