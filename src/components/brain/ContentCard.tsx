@@ -52,6 +52,7 @@ const typeIcons: Record<ContentType, React.ReactNode> = {
   audio: <Music className="w-4 h-4" />,
   link: <LinkIcon className="w-4 h-4" />,
   social: <MessageSquare className="w-4 h-4" />,
+  portfolio: <ShoppingBag className="w-4 h-4" />,
 };
 
 export function ContentCard({
@@ -85,7 +86,6 @@ export function ContentCard({
     }
   };
 
-  // Resolve the best preview image for this card
   const getThumbnail = (): string | null => {
     if (content.type === 'youtube' && content.link) {
       const videoId = extractYouTubeId(content.link);
@@ -115,12 +115,11 @@ export function ContentCard({
         transition={{ delay: index * 0.05 }}
         className="group relative bg-[#fcfaf8]/80 backdrop-blur-sm border border-border/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-6 hover:shadow-xl hover:border-earth/30 transition-all duration-300"
       >
-        {/* Preview Left */}
         <div className="relative w-full sm:w-48 h-32 flex-shrink-0 rounded-xl overflow-hidden bg-white/50 border border-border/20 shadow-inner">
           {thumbnail && !imageError ? (
-            <img 
-              src={thumbnail} 
-              alt={content.title} 
+            <img
+              src={thumbnail}
+              alt={content.title}
               className={`w-full h-full object-cover transition-opacity duration-500 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
               onLoad={() => setImageLoaded(true)}
               onError={() => setImageError(true)}
@@ -137,7 +136,6 @@ export function ContentCard({
           </div>
         </div>
 
-        {/* Content Right */}
         <div className="flex-1 flex flex-col justify-between py-1">
           <div>
             <div className="flex items-start justify-between">
@@ -153,7 +151,7 @@ export function ContentCard({
                 </Button>
               </div>
             </div>
-            
+
             <p className="text-[#4a3f35]/60 text-sm mt-2 line-clamp-1 leading-relaxed">
               {content.link}
             </p>
@@ -168,17 +166,17 @@ export function ContentCard({
               ))}
             </div>
             <div className="flex items-center gap-2">
-               <Button 
-                variant="ghost" 
-                size="icon" 
+              <Button
+                variant="ghost"
+                size="icon"
                 className="w-8 h-8 rounded-lg hover:bg-black/5 text-[#4a3f35]/50 hover:text-[#4a3f35]"
                 onClick={handleShare}
               >
                 <Share2 className="w-4 h-4" />
               </Button>
-              <Button 
-                variant="ghost" 
-                size="sm" 
+              <Button
+                variant="ghost"
+                size="sm"
                 className="h-8 rounded-lg hover:bg-black/5 text-[#957e5e] font-medium text-xs gap-1"
                 onClick={() => window.open(content.link, '_blank')}
               >
@@ -198,17 +196,7 @@ export function ContentCard({
       className={`group relative bg-[#fcfaf8] border border-border/50 rounded-[1.4rem] overflow-hidden hover:shadow-md hover:border-earth/30 transition-all duration-500 flex flex-col h-fit hover-lift selection:bg-[#957e5e]/20 active:scale-[0.98] ${isExpanded ? 'z-40' : 'z-auto'}`}
       onClick={() => setIsExpanded(!isExpanded)}
     >
-      {/* Visual Indicator for type */}
-      {/* <div className="absolute top-4 left-4 z-20">
-        <div className="px-3 py-1 rounded-full bg-white/40 backdrop-blur-md border border-white/20 shadow-sm flex items-center gap-1.5 transition-all group-hover:bg-white/60">
-          <div className="w-1.5 h-1.5 rounded-full bg-[#957e5e] animate-pulse" />
-          <span className="text-[10px] uppercase tracking-widest font-bold text-[#4a3f35]/70">
-            {content.type}
-          </span>
-        </div>
-      </div> */}
 
-      {/* Top Action Bar */}
       <div className="absolute top-4 right-4 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-[-10px] group-hover:translate-y-0">
         <Button
           variant="secondary"
@@ -234,12 +222,11 @@ export function ContentCard({
         </Button>
       </div>
 
-      {/* Preview Section */}
       <div className="relative aspect-video w-full overflow-hidden bg-[#e8e4dc]/30">
         {thumbnail && !imageError ? (
-          <img 
-            src={thumbnail} 
-            alt={content.title} 
+          <img
+            src={thumbnail}
+            alt={content.title}
             className={`w-full h-full object-cover transition-all duration-500 ${imageLoaded ? 'blur-0 opacity-100' : 'blur-xl opacity-0'}`}
             onLoad={() => setImageLoaded(true)}
             onError={() => setImageError(true)}
@@ -252,7 +239,6 @@ export function ContentCard({
         <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
       </div>
 
-      {/* Content Section */}
       <div className="p-6 pb-3 flex flex-col gap-4">
         <div className="space-y-2">
           <h3 className="text-xl font-serif-premium font-[700] text-[#4a3f35] group-hover:text-[#957e5e] transition-colors duration-300 leading-tight">
@@ -264,7 +250,6 @@ export function ContentCard({
           </p>
         </div>
 
-        {/* Tags */}
         <div className="flex flex-wrap gap-2">
           {content.tags?.slice(0, 3).map((tag) => (
             <span
@@ -281,7 +266,6 @@ export function ContentCard({
           )}
         </div>
 
-        {/* Footer Actions */}
         <div className="pt-2 border-t border-[#957e5e]/5 flex items-center justify-between mt-auto">
           <span className="text-[10px] text-[#4a3f35]/30 font-medium uppercase tracking-widest">
             {new Date(content.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}

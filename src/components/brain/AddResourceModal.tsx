@@ -42,10 +42,8 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   const { getToken } = useAuth();
   const isEditing = !!initialContent;
 
-  // Step state
   const [step, setStep] = useState<Step>('input');
 
-  // Step 1: Input fields
   const [url, setUrl] = useState('');
   const [notes, setNotes] = useState('');
   const [inputTags, setInputTags] = useState<string[]>([]);
@@ -55,7 +53,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState<'link' | 'image'>('link');
 
-  // Step 2: Review/edit metadata
   const [metadata, setMetadata] = useState<ExtractedMetadata | null>(null);
   const [detailsOpen, setDetailsOpen] = useState(false);
   const [advancedOpen, setAdvancedOpen] = useState(false);
@@ -63,7 +60,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   const [newKeyPoint, setNewKeyPoint] = useState('');
   const [newTag, setNewTag] = useState('');
 
-  // Synchronize state when opening for edit
   useEffect(() => {
     if (open && initialContent) {
       setUrl(initialContent.link);
@@ -93,7 +89,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
       setStep('review');
     } else if (open && !initialContent) {
       // Form reset happens in handleClose, but good as a safety
-      // resetForm(); // Avoid infinite loops, handleClose is enough
     }
   }, [open, initialContent]);
 
@@ -119,7 +114,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
     onOpenChange(false);
   };
 
-  // ─── Step 1: Add input tag ─────────────────────────────────────────────────
   const addInputTag = () => {
     const clean = newInputTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-');
     if (clean && !inputTags.includes(clean) && inputTags.length < 10) {
@@ -144,7 +138,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
     }
   };
 
-  // ─── Step 1: Analyze button ────────────────────────────────────────────────
   const handleAnalyze = async () => {
     if (activeTab === 'link' && !url.trim()) return;
     if (activeTab === 'image' && !imagePreview) return;
@@ -164,7 +157,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
         image_mime_type = selectedFile?.type || 'image/jpeg';
       }
 
-      // PRIMARY: in-house Gemini extraction
       const result = await extractApi.extract({
         url: activeTab === 'link' ? url.trim() : undefined,
         user_tags: inputTags,
@@ -184,7 +176,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
       console.warn('[AddResourceModal] In-house extraction failed, trying Supabase fallback...', primaryError);
 
       try {
-        // FALLBACK: Supabase analyze-url edge function
         const { data, error } = await supabase.functions.invoke('analyze-url', {
           body: { url: url.trim() },
         });
@@ -192,7 +183,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
         if (error) throw new Error(error.message);
 
         if (data?.success && data?.analysis) {
-          // Build a minimal ExtractedMetadata from Supabase fallback
           const fallback: ExtractedMetadata = {
             title: data.analysis.title || url,
             source_type: data.analysis.type || 'link',
@@ -230,7 +220,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
 
       } catch (fallbackError) {
         console.error('[AddResourceModal] All extraction attempts failed', fallbackError);
-        // Last resort: show the modal with empty metadata for manual entry
         const empty: ExtractedMetadata = {
           title: extractTitleFromUrl(url),
           source_type: detectTypeFromUrl(url),
@@ -257,7 +246,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
     }
   };
 
-  // ─── Step 2: Metadata field helpers ───────────────────────────────────────
   const updateMeta = <K extends keyof ExtractedMetadata>(key: K, value: ExtractedMetadata[K]) => {
     setMetadata(prev => prev ? { ...prev, [key]: value } : prev);
   };
@@ -287,7 +275,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
     updateMeta('key_points', metadata.key_points.filter((_, i) => i !== idx));
   };
 
-  // ─── Step 3: Save ─────────────────────────────────────────────────────────
   const handleSave = async () => {
     const finalUrl = url.trim() || metadata?.preview_image;
 
@@ -303,7 +290,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
 
     setStep('saving');
     try {
-      // Map extracted source_type → app content types
       const mappedType = mapSourceType(metadata.source_type);
 
       const payload = {
@@ -332,7 +318,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
     }
   };
 
-  // ─── Render ────────────────────────────────────────────────────────────────
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
@@ -340,7 +325,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
           }`}
       >
         <div className="overflow-y-auto max-h-[90vh]">
-          {/* Header */}
           <DialogHeader className="p-8 pb-4">
             <div className="flex items-center gap-3">
               {step === 'review' && (
@@ -366,7 +350,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
 
           <div className="px-8 pb-8 space-y-6">
             <AnimatePresence mode="wait">
-              {/* ── STEP 1: INPUT ── */}
               {step === 'input' && (
                 <motion.div
                   key="input"
@@ -375,7 +358,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                   exit={{ opacity: 0, x: -20 }}
                   className="space-y-5"
                 >
-                  {/* Source Input */}
                   <div className="space-y-4">
                     <Tabs value={activeTab} onValueChange={(v: any) => setActiveTab(v)} className="w-full">
                       <TabsList className="grid w-full grid-cols-2 rounded-xl mb-4 bg-sand/30 p-1">
@@ -440,7 +422,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     </Tabs>
                   </div>
 
-                  {/* Optional tags */}
                   <div className="space-y-2">
                     <Label>Tags <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <div className="flex flex-wrap gap-2 mb-2">
@@ -467,7 +448,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     </div>
                   </div>
 
-                  {/* Optional notes */}
                   <div className="space-y-2">
                     <Label htmlFor="notes">Notes <span className="text-muted-foreground font-normal">(optional)</span></Label>
                     <Textarea
@@ -480,7 +460,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     />
                   </div>
 
-                  {/* Analyze button */}
                   <Button
                     onClick={handleAnalyze}
                     disabled={(activeTab === 'link' ? !url.trim() : !selectedFile) || isAnalyzing}
@@ -501,7 +480,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                 </motion.div>
               )}
 
-              {/* ── STEP 2: REVIEW ── */}
               {(step === 'review' || step === 'saving') && metadata && (
                 <motion.div
                   key="review"
@@ -510,14 +488,12 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                   exit={{ opacity: 0, x: 20 }}
                   className="space-y-6"
                 >
-                  {/* ── QUICK REVIEW (always visible) ── */}
                   <div className="space-y-4">
                     <div className="flex items-center gap-2 text-sm font-semibold text-earth-dark uppercase tracking-wide">
                       <CheckCircle2 className="w-4 h-4" />
                       Quick Review
                     </div>
 
-                    {/* Image Preview */}
                     {metadata.preview_image && (
                       <div className="relative aspect-video rounded-2xl overflow-hidden bg-sand/20 border border-earth/10">
                         <img
@@ -531,7 +507,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                       </div>
                     )}
 
-                    {/* Title */}
                     <div className="space-y-1.5">
                       <Label>Title</Label>
                       <Input
@@ -541,7 +516,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                       />
                     </div>
 
-                    {/* Summary */}
                     <div className="space-y-1.5">
                       <Label>Summary</Label>
                       <Textarea
@@ -552,7 +526,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                       />
                     </div>
 
-                    {/* Tags */}
                     <div className="space-y-1.5">
                       <Label>Tags</Label>
                       <div className="flex flex-wrap gap-2 mb-2">
@@ -579,7 +552,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                       </div>
                     </div>
 
-                    {/* Type + Sentiment row */}
                     <div className="grid grid-cols-2 gap-3">
                       <div className="space-y-1.5">
                         <Label>Type</Label>
@@ -610,7 +582,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     </div>
                   </div>
 
-                  {/* ── DETAILS (collapsible) ── */}
                   <div className="border border-earth/10 rounded-2xl overflow-hidden">
                     <button
                       className="w-full flex items-center justify-between px-4 py-3 bg-earth/5 hover:bg-earth/10 transition-colors text-sm font-semibold text-earth-dark"
@@ -628,7 +599,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                           className="overflow-hidden"
                         >
                           <div className="p-4 space-y-4">
-                            {/* Key Points */}
                             <div className="space-y-1.5">
                               <Label>Key Points</Label>
                               <div className="space-y-2">
@@ -675,7 +645,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               </div>
                             </div>
 
-                            {/* Main Topic */}
                             <div className="space-y-1.5">
                               <Label>Main Topic</Label>
                               <Input
@@ -685,7 +654,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               />
                             </div>
 
-                            {/* Author + Date */}
                             <div className="grid grid-cols-2 gap-3">
                               <div className="space-y-1.5">
                                 <Label>Author</Label>
@@ -707,7 +675,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               </div>
                             </div>
 
-                            {/* Categories */}
                             <div className="space-y-1.5">
                               <Label>Categories</Label>
                               <div className="flex flex-wrap gap-2">
@@ -719,7 +686,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               </div>
                             </div>
 
-                            {/* Entities */}
                             {(metadata.entities || []).length > 0 && (
                               <div className="space-y-1.5">
                                 <Label>Entities</Label>
@@ -739,7 +705,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     </AnimatePresence>
                   </div>
 
-                  {/* ── ADVANCED (collapsed by default) ── */}
                   <div className="border border-earth/10 rounded-2xl overflow-hidden">
                     <button
                       className="w-full flex items-center justify-between px-4 py-3 bg-earth/5 hover:bg-earth/10 transition-colors text-sm font-semibold text-earth-dark"
@@ -757,7 +722,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                           className="overflow-hidden"
                         >
                           <div className="p-4 space-y-4">
-                            {/* Topics */}
                             <div className="space-y-1.5">
                               <Label>Topics</Label>
                               <div className="flex flex-wrap gap-2">
@@ -769,7 +733,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               </div>
                             </div>
 
-                            {/* Intent */}
                             <div className="space-y-1.5">
                               <Label>Intent</Label>
                               <Select value={metadata.intent} onValueChange={v => updateMeta('intent', v)}>
@@ -784,7 +747,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               </Select>
                             </div>
 
-                            {/* Content Snippet */}
                             <div className="space-y-1.5">
                               <Label>Content Snippet</Label>
                               <Textarea
@@ -795,7 +757,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               />
                             </div>
 
-                            {/* Source-specific fields */}
                             {Object.keys(metadata.source_specific).length > 0 && (
                               <div className="space-y-1.5">
                                 <Label>Source Info</Label>
@@ -815,7 +776,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     </AnimatePresence>
                   </div>
 
-                  {/* ── SAVE BUTTON ── */}
                   <div className="flex gap-3 pt-2">
                     <Button variant="outline" onClick={() => setStep('input')} className="flex-1 rounded-xl">
                       Edit URL
@@ -842,7 +802,6 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   );
 }
 
-// ─── Local helpers ─────────────────────────────────────────────────────────────
 function detectTypeFromUrl(url: string): ContentType {
   const u = url.toLowerCase();
   if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';

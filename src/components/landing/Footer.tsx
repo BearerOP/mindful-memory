@@ -68,7 +68,6 @@ export function Footer() {
                     </ul>
                 </div>
             </div>
-            {/* Stylized Text Block with Gradient */}
             <div
                 ref={queryRef}
                 className="w-full overflow-hidden py-24 relative"

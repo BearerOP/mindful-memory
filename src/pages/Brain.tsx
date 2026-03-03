@@ -43,7 +43,6 @@ export default function Brain() {
   const searchRef = useRef<HTMLDivElement>(null);
 
   const handleAddSuccess = () => {
-    // Invalidate content query to refetch
     queryClient.invalidateQueries({ queryKey: ['content'] });
     setEditContent(null);
   };
@@ -72,7 +71,6 @@ export default function Brain() {
 
   const debouncedSearch = useDebounce(searchQuery, 300);
 
-  // Trigger scroll when any search/filter parameter changes (synced with API calls)
   useEffect(() => {
     // Only scroll if there's an actual query or filter active
     if (debouncedSearch || selectedType || selectedTags.length > 0) {
@@ -82,7 +80,6 @@ export default function Brain() {
 
   return (
     <div className="min-h-screen bg-[#f5f0eb] p-4 md:p-8 flex items-center justify-center">
-      {/* ─── Mockup Frame Wrapper ─── */}
       <motion.div
         className="relative p-[6px] bg-white/20 backdrop-blur-md rounded-[2.5rem] shadow-3xl border border-white/30 w-full max-w-7xl mx-auto overflow-hidden"
         initial={{ opacity: 0, scale: 0.98 }}
@@ -90,16 +87,13 @@ export default function Brain() {
         transition={{ duration: 0.8 }}
       >
         <div className="relative bg-white rounded-[2rem] overflow-hidden shadow-inner border border-border/50 flex flex-col min-h-[90vh]">
-          {/* ─── Window Header (Dots) ─── */}
           <div className="h-12 border-b border-border/10 bg-sand/5 flex items-center px-6 gap-2 shrink-0">
             <div className="w-3 h-3 rounded-full bg-red-400/80"></div>
             <div className="w-3 h-3 rounded-full bg-yellow-400/80"></div>
             <div className="w-3 h-3 rounded-full bg-green-400/80"></div>
           </div>
 
-          {/* ─── Dashboard Content (scrollable) ─── */}
           <div className="flex-1 overflow-y-auto selection:bg-[#957e5e]/30">
-            {/* ─── Earthy Glow Background ─── */}
             <div
               className="absolute inset-0 z-0 pointer-events-none"
               style={{
@@ -109,7 +103,6 @@ export default function Brain() {
               }}
             />
 
-            {/* ─── Header ─── */}
             <motion.header
               className="sticky top-0 left-0 right-0 z-40 px-6 py-4 bg-white/40 backdrop-blur-md border-b border-earth/5"
             >
@@ -141,7 +134,6 @@ export default function Brain() {
               </div>
             </motion.header>
 
-            {/* ─── Hero Section (Condensed inside frame) ─── */}
             <section className="relative pt-16 pb-24 px-4 flex flex-col items-center justify-center text-center z-10">
               <motion.div
                 className="relative z-10 max-w-3xl w-full"
@@ -191,7 +183,6 @@ export default function Brain() {
               </motion.div>
             </section>
 
-            {/* ─── Main Content ─── */}
             <motion.main
               className="relative z-20 bg-white/95 backdrop-blur-xl rounded-t-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]"
               variants={containerVariants}
@@ -256,9 +247,8 @@ export default function Brain() {
             </motion.main>
           </div>
         </div>
-      </motion.div>
+      </motion.div >
 
-      {/* Floating Add Button */}
       <motion.div
         className="fixed bottom-12 right-12 z-50"
         initial={{ scale: 0 }}
@@ -283,6 +273,6 @@ export default function Brain() {
         onSuccess={handleAddSuccess}
         initialContent={editContent}
       />
-    </div>
+    </div >
   );
 }

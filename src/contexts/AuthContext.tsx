@@ -45,12 +45,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [expressToken]);
 
   const signInWithGoogle = () => {
-    // Redirect to the backend for Google OAuth 2.0 flow
     window.location.href = 'http://localhost:3000/api/auth/google';
   };
 
   const signInWithMagicLink = async (email: string) => {
-    console.log("Magic link sign in removed. Switch to custom backend implementation.");
   };
 
   const signOut = async () => {
@@ -60,7 +58,6 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const getToken = () => {
-    // Return Express JWT for API calls
     return expressToken;
   };
 

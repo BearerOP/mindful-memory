@@ -86,14 +86,12 @@ export function ContentGrid({
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
   const [columns, setColumns] = useState<number>(4);
 
-  // Sync local items with remote content when it changes
   useEffect(() => {
     if (remoteContent) {
       setItems(remoteContent);
     }
   }, [remoteContent]);
 
-  // Handle window resizing for column count
   useEffect(() => {
     const updateColumns = () => {
       const width = window.innerWidth;
@@ -111,8 +109,8 @@ export function ContentGrid({
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
-        delay: 250, // Hold for 250ms to drag
-        distance: 5, // Or move 5px
+        delay: 250,
+        distance: 5,
       },
     }),
     useSensor(KeyboardSensor, {
@@ -122,7 +120,6 @@ export function ContentGrid({
 
   const displayContent = searchQuery ? searchResults : items;
 
-  // Filter based on active tab
   const filteredContent = displayContent?.filter(item => {
     if (activeTab === 'saved') {
       return item.tags?.some(tag => tag.title.toLowerCase() === 'saved');
@@ -144,7 +141,6 @@ export function ContentGrid({
       const newItems = arrayMove(items, oldIndex, newIndex);
       setItems(newItems);
 
-      // Persist to backend if not searching/filtering
       if (!searchQuery && !selectedType && selectedTags.length === 0) {
         const token = getToken();
         if (token) {
@@ -179,7 +175,6 @@ export function ContentGrid({
     onEdit?.(content);
   };
 
-  // Helper to split items into columns for masonry effect
   const getColumns = () => {
     const columnCount = viewMode === 'list' ? 1 : columns;
     const cols: Content[][] = Array.from({ length: columnCount }, () => []);

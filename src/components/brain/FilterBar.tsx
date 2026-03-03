@@ -68,7 +68,6 @@ export function FilterBar({
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
     >
-      {/* Type Filters */}
       <div className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center' : 'mb-3'}`}>
         {!isHeroVariant && <span className="text-sm text-muted-foreground mr-2">Filter by:</span>}
         {contentTypes.map((type) => (
@@ -97,7 +96,6 @@ export function FilterBar({
         ))}
       </div>
 
-      {/* Active Filters */}
       {hasFilters && (
         <motion.div
           className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center mt-4' : ''}`}

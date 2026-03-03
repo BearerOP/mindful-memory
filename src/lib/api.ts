@@ -1,7 +1,4 @@
-// API client for connecting to your Express.js backend
-// Uses VITE_API_URL for production (e.g., EC2), falls back to localhost for local dev
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3000';
-console.log('API_BASE_URL configured as:', API_BASE_URL);
 
 interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
@@ -34,7 +31,6 @@ async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T
   if (!response.ok) {
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
 
-    // If it's a validation error with an errors array, pick the first descriptive message
     if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
       throw new Error(error.errors[0].message || error.message || 'Validation error');
     }
@@ -45,7 +41,6 @@ async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T
   return response.json();
 }
 
-// Content types matching your backend
 export const contentTypes = ["image", "video", "article", "audio", "product", "youtube", "social", "link", "portfolio"] as const;
 export type ContentType = typeof contentTypes[number];
 
@@ -115,7 +110,6 @@ export interface ExtractedMetadata {
   _editable: Record<string, boolean>;
 }
 
-// Auth API
 export const authApi = {
   register: (username: string, password: string) =>
     apiCall<{ message: string }>('/v1/user/register', {
@@ -129,7 +123,6 @@ export const authApi = {
       body: { username, password },
     }),
 
-  // Sync Supabase user with Express backend
   supabaseAuth: (email: string, supabaseId: string) =>
     apiCall<{ token: string }>('/v1/user/supabase-auth', {
       method: 'POST',
@@ -137,7 +130,6 @@ export const authApi = {
     }),
 };
 
-// Content API
 export const contentApi = {
   getAll: (token: string) =>
     apiCall<{ allContent: Content[] }>('/v1/content', { token }),
@@ -178,7 +170,6 @@ export const contentApi = {
     }),
 };
 
-// Brain/Share API
 export const brainApi = {
   toggleShare: (share: boolean, token: string) =>
     apiCall<{ message: string; link?: string }>('/v1/brain/share', {
@@ -191,7 +182,6 @@ export const brainApi = {
     apiCall<{ content: Content[]; shareLink: string }>(`/v1/brain/${shareLink}`),
 };
 
-// Metadata Extraction API
 export const extractApi = {
   extract: (payload: ExtractPayload, token: string) =>
     apiCall<{ success: boolean; metadata: ExtractedMetadata }>('/v1/extract', {
