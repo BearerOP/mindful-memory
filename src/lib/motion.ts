@@ -16,3 +16,12 @@ export const gridItemVariants: Variants = {
     transition: { duration: 0.25, ease: easeOut, delay: Math.min(index, 6) * 0.03 },
   }),
 };
+
+/**
+ * How a card and its parts travel when the page switches between the grid and the rows.
+ * A spring with no bounce: it starts at once, and takes over smoothly if the view is switched back mid-way.
+ */
+export const layoutMorph = { type: 'spring', duration: 0.45, bounce: 0 } as const;
+
+/** The marker under the selected tab, and the fill behind the selected view button. */
+export const markerSlide = { type: 'spring', duration: 0.3, bounce: 0 } as const;

@@ -1,15 +1,16 @@
 import { motion } from 'framer-motion';
-import { Card } from '@/components/ui/card';
 import { gridItemVariants } from '@/lib/motion';
+import { cn } from '@/lib/utils';
+import type { ViewMode } from './layout';
 
 interface ContentCardSkeletonProps {
   index: number;
+  viewMode?: ViewMode;
 }
 
-export function ContentCardSkeleton({ index }: ContentCardSkeletonProps) {
-  // Vary heights for visual interest
-  const heights = ['aspect-video', 'aspect-[4/3]', 'aspect-square', 'aspect-[3/4]'];
-  const height = heights[index % heights.length];
+/** A card that has not loaded yet. Same shape as ContentCard in each view, so nothing moves when the cards arrive. */
+export function ContentCardSkeleton({ index, viewMode = 'grid' }: ContentCardSkeletonProps) {
+  const isList = viewMode === 'list';
 
   return (
     <motion.div
@@ -17,38 +18,28 @@ export function ContentCardSkeleton({ index }: ContentCardSkeletonProps) {
       custom={index}
       initial="hidden"
       animate="visible"
-      className="mb-4"
+      aria-hidden
+      className={cn(
+        'flex overflow-hidden rounded-[22px] border border-border/50 bg-[#fcfaf8]',
+        isList ? 'flex-row items-center gap-3 p-2.5 sm:gap-5 sm:pr-4' : 'flex-col',
+      )}
     >
-      <Card className="glass-card overflow-hidden">
-        {/* Thumbnail Skeleton */}
-        {index % 3 !== 2 && (
-          <div className={`${height} shimmer`} />
-        )}
+      <div className={cn('aspect-video shrink-0 shimmer', isList ? 'w-28 rounded-[14px] sm:w-40' : 'w-full')} />
 
-        {/* Content Skeleton */}
-        <div className="p-4 space-y-3">
-          {/* Badge */}
-          <div className="h-6 w-20 rounded-full shimmer" />
-
-          {/* Title */}
-          <div className="space-y-2">
-            <div className="h-4 w-full shimmer rounded" />
-            <div className="h-4 w-3/4 shimmer rounded" />
-          </div>
-
-          {/* Tags */}
+      <div className={cn('flex min-w-0 flex-1', isList ? 'flex-col gap-2 sm:flex-row sm:items-center sm:gap-4' : 'flex-col gap-4 p-5')}>
+        <div className="min-w-0 flex-1 space-y-2.5">
+          <div className={cn('h-5 rounded shimmer', isList ? 'w-2/3' : 'w-full')} />
+          {!isList && <div className="h-5 w-3/5 rounded shimmer" />}
+          <div className="h-3 w-24 rounded shimmer" />
+        </div>
+        <div className={cn('flex items-center', isList ? 'gap-2' : 'justify-between border-t border-[#957e5e]/10 pt-3')}>
+          <div className={cn('h-3 w-12 rounded shimmer', isList && 'hidden md:block')} />
           <div className="flex gap-2">
-            <div className="h-5 w-16 rounded-full shimmer" />
-            <div className="h-5 w-12 rounded-full shimmer" />
-          </div>
-
-          {/* Footer */}
-          <div className="flex justify-between pt-2">
-            <div className="h-3 w-20 shimmer rounded" />
-            <div className="h-3 w-12 shimmer rounded" />
+            <div className="h-6 w-6 rounded-lg shimmer" />
+            <div className="h-6 w-6 rounded-lg shimmer" />
           </div>
         </div>
-      </Card>
+      </div>
     </motion.div>
   );
 }

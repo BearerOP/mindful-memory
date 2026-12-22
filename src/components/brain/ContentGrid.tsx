@@ -24,6 +24,7 @@ import { EmptyState } from './EmptyState';
 import { useContent } from '@/hooks/useContent';
 import { Content } from '@/lib/api';
 import { SortableContentCard } from './SortableContentCard';
+import { contentLayoutClass, ViewMode } from './layout';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -42,7 +43,7 @@ interface ContentGridProps {
   searchQuery: string;
   selectedType: string | null;
   selectedTags: string[];
-  viewMode?: 'grid' | 'list';
+  viewMode?: ViewMode;
   activeTab?: 'added' | 'saved';
   onRefetch?: () => void;
   onEdit?: (content: Content) => void;
@@ -80,27 +81,12 @@ export function ContentGrid({
   const [items, setItems] = useState<Content[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
-  const [columns, setColumns] = useState<number>(4);
 
   useEffect(() => {
     if (remoteContent) {
       setItems(remoteContent);
     }
   }, [remoteContent]);
-
-  useEffect(() => {
-    const updateColumns = () => {
-      const width = window.innerWidth;
-      if (width < 640) setColumns(1);
-      else if (width < 1024) setColumns(2);
-      else if (width < 1280) setColumns(3);
-      else setColumns(4);
-    };
-
-    updateColumns();
-    window.addEventListener('resize', updateColumns);
-    return () => window.removeEventListener('resize', updateColumns);
-  }, []);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -129,12 +115,26 @@ export function ContentGrid({
     return true; // 'added' tab shows everything (recently added)
   });
 
+  // A card is a link. Dropping it where it was picked up ends with a click on that link, which
+  // would open it: swallow the one click that follows a drag.
+  const swallowClick = useRef<(event: MouseEvent) => void>();
+  const stopSwallowing = () => {
+    if (swallowClick.current) document.removeEventListener('click', swallowClick.current, true);
+    swallowClick.current = undefined;
+  };
+  useEffect(() => stopSwallowing, []);
+
   const handleDragStart = (event: DragStartEvent) => {
     setActiveId(event.active.id as string);
+    stopSwallowing();
+    swallowClick.current = (click) => click.preventDefault();
+    document.addEventListener('click', swallowClick.current, true);
   };
 
   const handleDragEnd = async (event: DragEndEvent) => {
     const { active, over } = event;
+    // The click, if there is one, comes right after this pointer-up
+    window.setTimeout(stopSwallowing, 0);
 
     if (over && active.id !== over.id) {
       const oldIndex = items.findIndex((item) => item.contentId === active.id);
@@ -177,20 +177,11 @@ export function ContentGrid({
     onEdit?.(content);
   };
 
-  const getColumns = () => {
-    const columnCount = viewMode === 'list' ? 1 : columns;
-    const cols: Content[][] = Array.from({ length: columnCount }, () => []);
-    filteredContent?.forEach((item, index) => {
-      cols[index % columnCount].push(item);
-    });
-    return cols;
-  };
-
   if (isLoading) {
     return (
-      <div className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
-        {Array.from({ length: 8 }).map((_, i) => (
-          <ContentCardSkeleton key={i} index={i} />
+      <div className={contentLayoutClass[viewMode]}>
+        {Array.from({ length: 6 }).map((_, i) => (
+          <ContentCardSkeleton key={i} index={i} viewMode={viewMode} />
         ))}
       </div>
     );
@@ -220,24 +211,17 @@ export function ContentGrid({
         onDragStart={handleDragStart}
         onDragEnd={handleDragEnd}
       >
-        <div
-          className="grid gap-4"
-          style={{ gridTemplateColumns: `repeat(${viewMode === 'list' ? 1 : columns}, minmax(0, 1fr))` }}
-        >
+        <div className={contentLayoutClass[viewMode]}>
           <SortableContext items={items.map(i => i.contentId)} strategy={rectSortingStrategy}>
-            {getColumns().map((columnItems, colIdx) => (
-              <div key={colIdx} className="flex flex-col gap-4">
-                {columnItems.map((item, index) => (
-                  <SortableContentCard
-                    key={item.contentId}
-                    content={item}
-                    index={index}
-                    viewMode={viewMode}
-                    onDelete={handleDelete}
-                    onEdit={handleEdit}
-                  />
-                ))}
-              </div>
+            {filteredContent.map((item, index) => (
+              <SortableContentCard
+                key={item.contentId}
+                content={item}
+                index={index}
+                viewMode={viewMode}
+                onDelete={handleDelete}
+                onEdit={handleEdit}
+              />
             ))}
           </SortableContext>
         </div>
@@ -252,8 +236,9 @@ export function ContentGrid({
           }),
         }}>
           {activeItem ? (
-            <div className="w-[300px] pointer-events-none">
-              <ContentCard content={activeItem} index={0} />
+            // The overlay takes the size of the card it stands in for
+            <div className="h-full pointer-events-none">
+              <ContentCard content={activeItem} index={0} viewMode={viewMode} />
             </div>
           ) : null}
         </DragOverlay>

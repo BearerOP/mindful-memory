@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { motion } from 'framer-motion';
+import { useRef, useState } from 'react';
+import { motion, useInView } from 'framer-motion';
 import {
   Youtube,
   FileText,
@@ -9,275 +9,281 @@ import {
   Music,
   Link as LinkIcon,
   MessageSquare,
+  Briefcase,
   ExternalLink,
   Pencil,
   Trash2,
   Copy,
   Share2,
 } from 'lucide-react';
-import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import { Content, ContentType } from '@/lib/api';
-import { gridItemVariants } from '@/lib/motion';
-import { useAuth } from '@/contexts/AuthContext';
-import { useQueryClient } from '@tanstack/react-query';
+import { gridItemVariants, layoutMorph } from '@/lib/motion';
+import { cn } from '@/lib/utils';
 import { sileo } from 'sileo';
+import type { ViewMode } from './layout';
 
 interface ContentCardProps {
   content: Content;
   index: number;
-  viewMode?: 'grid' | 'list';
+  viewMode?: ViewMode;
+  /**
+   * Set by a page that can switch between the grid and the rows. The card and its parts then
+   * travel to their new places instead of jumping. Leave it out for a copy of a card that is
+   * already on the page, such as the one under the pointer during a drag.
+   */
+  morphGroup?: string;
   onDelete?: (contentId: string) => void;
   onEdit?: (content: Content) => void;
 }
 
 const typeIcons: Record<ContentType, React.ReactNode> = {
-  youtube: <Youtube className="w-4 h-4" />,
-  article: <FileText className="w-4 h-4" />,
-  image: <Image className="w-4 h-4" />,
-  video: <Video className="w-4 h-4" />,
-  product: <ShoppingBag className="w-4 h-4" />,
-  audio: <Music className="w-4 h-4" />,
-  link: <LinkIcon className="w-4 h-4" />,
-  social: <MessageSquare className="w-4 h-4" />,
-  portfolio: <ShoppingBag className="w-4 h-4" />,
+  youtube: <Youtube />,
+  article: <FileText />,
+  image: <Image />,
+  video: <Video />,
+  product: <ShoppingBag />,
+  audio: <Music />,
+  link: <LinkIcon />,
+  social: <MessageSquare />,
+  portfolio: <Briefcase />,
 };
+
+const CARD_RADIUS = 22;
+const THUMB_RADIUS = 14;
 
 export function ContentCard({
   content,
   index,
   viewMode = 'grid',
+  morphGroup,
   onDelete,
   onEdit,
 }: ContentCardProps) {
-  const [isExpanded, setIsExpanded] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
   const [imageError, setImageError] = useState(false);
-  const { getToken } = useAuth();
-  const queryClient = useQueryClient();
+  const isList = viewMode === 'list';
 
-  const handleCopy = (e: React.MouseEvent) => {
-    e.stopPropagation();
-    navigator.clipboard.writeText(content.link);
-    sileo.success({ title: 'Link copied!', description: 'URL has been copied to your clipboard.' });
+  // One element per part in both views, so each part can be followed from one layout to the other.
+  // Layout is only measured when the view changes: a search, a drag or a delete must not set cards flying.
+  // And only for cards on or near the screen. The rest are simply in their new place when scrolled
+  // to, which keeps a switch as quick with five hundred links as with five.
+  const cardRef = useRef<HTMLElement>(null);
+  const nearScreen = useInView(cardRef, { margin: '300px 0px 300px 0px' });
+  const morph = (part: string) =>
+    morphGroup
+      ? { layoutId: `${morphGroup}-${part}-${content.contentId}`, layoutDependency: nearScreen ? viewMode : 'off-screen' }
+      : {};
+
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(content.link);
+      sileo.success({ title: 'Link copied!', description: 'URL has been copied to your clipboard.' });
+    } catch {
+      sileo.error({ title: 'Could not copy', description: 'Open the link and copy its address instead.' });
+    }
   };
 
-  const handleShare = (e: React.MouseEvent) => {
-    e.stopPropagation();
+  const handleShare = () => {
     if (navigator.share) {
-      navigator.share({
-        title: content.title,
-        url: content.link
-      }).catch(console.error);
+      // Closing the share sheet rejects the promise. That is a choice, not a failure
+      navigator.share({ title: content.title, url: content.link }).catch(() => {});
     } else {
-      handleCopy(e);
+      handleCopy();
     }
   };
 
-  const getThumbnail = (): string | null => {
-    if (content.type === 'youtube' && content.link) {
-      const videoId = extractYouTubeId(content.link);
-      if (videoId) return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
-    }
-    if (content.type === 'image' && content.link) {
-      if (/\.(jpg|jpeg|png|gif|webp|svg|avif)(\?.*)?$/i.test(content.link)) {
-        return content.link;
-      }
-    }
-    if (content.extractedMetadata?.preview_image) {
-      return content.extractedMetadata.preview_image;
-    }
-    const legacyMeta = (content as any).metadata;
-    if (legacyMeta?.thumbnail) return legacyMeta.thumbnail;
-    return null;
-  };
-
-  const thumbnail = getThumbnail();
-
-  if (viewMode === 'list') {
-    return (
-      <motion.div
-        variants={gridItemVariants}
-        custom={index}
-        className="group relative bg-[#fcfaf8]/80 backdrop-blur-sm border border-border/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-6 hover:shadow-xl hover:border-earth/30 transition-[box-shadow,border-color] duration-200"
-      >
-        <div className="relative w-full sm:w-48 h-32 flex-shrink-0 rounded-xl overflow-hidden bg-white/50 border border-border/20 shadow-inner">
-          {thumbnail && !imageError ? (
-            <img
-              src={thumbnail}
-              alt={content.title}
-              className={`w-full h-full object-cover transition-opacity duration-500 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
-              onLoad={() => setImageLoaded(true)}
-              onError={() => setImageError(true)}
-            />
-          ) : (
-            <div className="w-full h-full flex items-center justify-center text-[#957e5e]/20">
-              {typeIcons[content.type]}
-            </div>
-          )}
-          <div className="absolute top-2 left-2 z-10">
-            <Badge variant="secondary" className="bg-[#957e5e]/10 text-[#957e5e] border-none backdrop-blur-md px-2 py-0.5 text-[10px] uppercase tracking-wider font-bold">
-              {content.type}
-            </Badge>
-          </div>
-        </div>
-
-        <div className="flex-1 flex flex-col justify-between py-1">
-          <div>
-            <div className="flex items-start justify-between">
-              <h3 className="text-xl font-serif-premium text-[#4a3f35] group-hover:text-[#957e5e] transition-colors leading-tight line-clamp-1">
-                {content.title}
-              </h3>
-              <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                <Button variant="ghost" size="icon" className="w-8 h-8 rounded-lg hover:bg-black/5 text-[#4a3f35]/50 hover:text-[#4a3f35]" onClick={(e) => { e.stopPropagation(); onEdit?.(content); }}>
-                  <Pencil className="w-4 h-4" />
-                </Button>
-                <Button variant="ghost" size="icon" className="w-8 h-8 rounded-lg hover:bg-black/5 text-destructive/50 hover:text-destructive" onClick={(e) => { e.stopPropagation(); onDelete?.(content.contentId); }}>
-                  <Trash2 className="w-4 h-4" />
-                </Button>
-              </div>
-            </div>
-
-            <p className="text-[#4a3f35]/60 text-sm mt-2 line-clamp-1 leading-relaxed">
-              {content.link}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-between mt-4">
-            <div className="flex flex-wrap gap-2">
-              {content.tags?.slice(0, 3).map((tag) => (
-                <span key={tag.tagId} className="px-2 py-0.5 rounded-md bg-[#957e5e]/5 text-[#957e5e]/70 text-[10px] font-medium border border-[#957e5e]/10">
-                  #{tag.title}
-                </span>
-              ))}
-            </div>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="ghost"
-                size="icon"
-                className="w-8 h-8 rounded-lg hover:bg-black/5 text-[#4a3f35]/50 hover:text-[#4a3f35]"
-                onClick={handleShare}
-              >
-                <Share2 className="w-4 h-4" />
-              </Button>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="h-8 rounded-lg hover:bg-black/5 text-[#957e5e] font-medium text-xs gap-1"
-                onClick={() => window.open(content.link, '_blank')}
-              >
-                Open <ExternalLink className="w-3 h-3" />
-              </Button>
-            </div>
-          </div>
-        </div>
-      </motion.div>
-    );
-  }
+  const thumbnail = getThumbnail(content);
+  const savedOn = formatDate(content.createdAt);
 
   return (
-    <motion.div
+    <motion.article
+      ref={cardRef}
       variants={gridItemVariants}
       custom={index}
-      className={`group relative bg-[#fcfaf8] border border-border/50 rounded-[1.4rem] overflow-hidden hover:shadow-md hover:border-earth/30 flex flex-col h-fit hover-lift selection:bg-[#957e5e]/20 active:scale-[0.98] ${isExpanded ? 'z-40' : 'z-auto'}`}
-      onClick={() => setIsExpanded(!isExpanded)}
+      {...morph('card')}
+      transition={{ layout: layoutMorph }}
+      // Set here, not in a class, so the corners stay round while the card is stretched between views
+      style={{ borderRadius: CARD_RADIUS }}
+      className={cn(
+        'group relative flex h-full overflow-hidden border border-border/50 bg-[#fcfaf8] hover-lift hover:border-earth/30 selection:bg-[#957e5e]/20',
+        isList ? 'flex-row items-center gap-3 p-2.5 sm:gap-5 sm:pr-4' : 'flex-col',
+      )}
     >
-
-      <div className="absolute top-4 right-4 z-20 flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-[opacity,transform] duration-200 ease-out-strong -translate-y-1 group-hover:translate-y-0 group-focus-within:translate-y-0">
-        <Button
-          variant="secondary"
-          size="icon"
-          className="w-9 h-9 rounded-xl bg-white/60 backdrop-blur-md border border-white/20 text-[#4a3f35] hover:bg-white hover:text-[#957e5e] shadow-lg transition-colors"
-          onClick={(e) => {
-            e.stopPropagation();
-            onEdit?.(content);
-          }}
-        >
-          <Pencil className="w-4 h-4" />
-        </Button>
-        <Button
-          variant="secondary"
-          size="icon"
-          className="w-9 h-9 rounded-xl bg-white/60 backdrop-blur-md border border-white/20 text-destructive/70 hover:bg-destructive hover:text-white shadow-lg transition-colors"
-          onClick={(e) => {
-            e.stopPropagation();
-            onDelete?.(content.contentId);
-          }}
-        >
-          <Trash2 className="w-4 h-4" />
-        </Button>
-      </div>
-
-      <div className="relative aspect-video w-full overflow-hidden bg-[#e8e4dc]/30">
+      <motion.div
+        {...morph('media')}
+        initial={false}
+        animate={{ borderRadius: isList ? THUMB_RADIUS : 0 }}
+        transition={{ layout: layoutMorph, borderRadius: layoutMorph }}
+        className={cn('relative aspect-video shrink-0 overflow-hidden bg-[#e8e4dc]/40', isList ? 'w-28 sm:w-40' : 'w-full')}
+      >
         {thumbnail && !imageError ? (
           <img
             src={thumbnail}
-            alt={content.title}
-            className={`w-full h-full object-cover transition-[opacity,filter] duration-300 ease-out ${imageLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'}`}
+            alt=""
+            loading="lazy"
+            draggable={false}
+            className={cn(
+              'h-full w-full object-cover transition-[opacity,filter] duration-300 ease-out',
+              imageLoaded ? 'opacity-100 blur-0' : 'opacity-0 blur-md',
+            )}
             onLoad={() => setImageLoaded(true)}
             onError={() => setImageError(true)}
           />
         ) : (
-          <div className="w-full h-full flex items-center justify-center text-[#957e5e]/20">
-            {typeIcons[content.type]}
+          <div className={cn('flex h-full w-full items-center justify-center text-[#957e5e]/25', isList ? '[&>svg]:h-5 [&>svg]:w-5' : '[&>svg]:h-8 [&>svg]:w-8')}>
+            {typeIcons[content.type] ?? <LinkIcon />}
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
-      </div>
+      </motion.div>
 
-      <div className="p-6 pb-3 flex flex-col gap-4">
-        <div className="space-y-2">
-          <h3 className="text-xl font-serif-premium font-[700] text-[#4a3f35] group-hover:text-[#957e5e] transition-colors duration-200 leading-tight">
-            {content.title}
-          </h3>
-          <p className="text-[#4a3f35]/50 text-xs font-medium tracking-tight truncate flex items-center gap-1.5">
-            <ExternalLink className="w-3 h-3 opacity-50" />
-            {new URL(content.link).hostname}
-          </p>
+      <div
+        className={cn(
+          'flex min-w-0 flex-1',
+          isList ? 'flex-col gap-1 sm:flex-row sm:items-center sm:gap-4' : 'flex-col gap-4 p-5',
+        )}
+      >
+        <div className="min-w-0 flex-1 space-y-1.5">
+          <motion.h3
+            {...morph('title')}
+            layout="position"
+            transition={{ layout: layoutMorph }}
+            className={cn(
+              'font-serif-premium font-[700] leading-snug text-[#4a3f35]',
+              isList ? 'line-clamp-2 text-base sm:line-clamp-1 sm:text-lg' : 'line-clamp-2 text-xl',
+            )}
+          >
+            {/* The link is stretched over the whole card, so a click anywhere but a button opens it */}
+            <a
+              href={content.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              title={content.title}
+              draggable={false}
+              className="outline-none transition-colors duration-200 after:absolute after:inset-0 after:rounded-[22px] after:content-[''] focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-[#957e5e]/60 group-hover:text-[#957e5e]"
+            >
+              {content.title}
+            </a>
+          </motion.h3>
+          <motion.p
+            {...morph('host')}
+            layout="position"
+            transition={{ layout: layoutMorph }}
+            className="flex items-center gap-1.5 text-xs font-medium tracking-tight text-[#4a3f35]/50"
+          >
+            <ExternalLink className="h-3 w-3 shrink-0 opacity-50" />
+            <span className="truncate">{hostOf(content.link)}</span>
+          </motion.p>
         </div>
 
-        <div className="flex flex-wrap gap-2">
-          {content.tags?.slice(0, 3).map((tag) => (
-            <span
-              key={tag.tagId}
-              className="px-3 py-1 rounded-full bg-white border border-[#957e5e]/10 text-[11px] text-[#957e5e] font-serif italic transition-colors hover:bg-[#957e5e] hover:text-white hover:border-[#957e5e]"
-            >
-              #{tag.title}
-            </span>
-          ))}
-          {(content.tags?.length || 0) > 3 && (
-            <span className="text-[10px] text-[#4a3f35]/30 font-medium self-center ml-1">
-              +{(content.tags?.length || 0) - 3} more
-            </span>
+        <motion.div
+          {...morph('footer')}
+          layout="position"
+          transition={{ layout: layoutMorph }}
+          className={cn(
+            // Above the stretched link, so the buttons take their own clicks
+            'relative z-10 flex items-center',
+            isList ? 'shrink-0 gap-3' : 'mt-auto justify-between border-t border-[#957e5e]/10 pt-3',
           )}
-        </div>
-
-        <div className="pt-2 border-t border-[#957e5e]/5 flex items-center justify-between mt-auto">
-          <span className="text-[10px] text-[#4a3f35]/30 font-medium uppercase tracking-widest">
-            {new Date(content.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
-          </span>
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="w-8 h-8 rounded-lg text-[#4a3f35]/40 hover:text-[#4a3f35] hover:bg-black/5"
-              onClick={handleCopy}
-            >
-              <Copy className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="w-8 h-8 rounded-lg text-[#4a3f35]/40 hover:text-[#4a3f35] hover:bg-black/5"
-              onClick={handleShare}
-            >
-              <Share2 className="w-4 h-4" />
-            </Button>
+        >
+          <time
+            dateTime={content.createdAt}
+            className={cn('text-[10px] font-medium uppercase tracking-widest text-[#4a3f35]/35', isList && 'hidden md:block')}
+          >
+            {savedOn}
+          </time>
+          <div className="-mr-1.5 flex items-center gap-0.5">
+            {(onEdit || onDelete) && (
+              // In the grid these wait for hover or keyboard focus, to keep the cards quiet. They are
+              // always there in the rows, and wherever there is no hover to reveal them.
+              <div
+                className={cn(
+                  'flex items-center gap-0.5 transition-opacity duration-150',
+                  !isList && 'opacity-0 group-focus-within:opacity-100 group-hover:opacity-100 [@media(hover:none)]:opacity-100',
+                )}
+              >
+                {onEdit && (
+                  <CardAction label="Edit" onClick={() => onEdit(content)}>
+                    <Pencil />
+                  </CardAction>
+                )}
+                {onDelete && (
+                  <CardAction label="Delete" danger onClick={() => onDelete(content.contentId)}>
+                    <Trash2 />
+                  </CardAction>
+                )}
+              </div>
+            )}
+            <CardAction label="Copy link" onClick={handleCopy}>
+              <Copy />
+            </CardAction>
+            <CardAction label="Share" onClick={handleShare}>
+              <Share2 />
+            </CardAction>
           </div>
-        </div>
+        </motion.div>
       </div>
-    </motion.div>
+    </motion.article>
   );
+}
+
+function CardAction({
+  label,
+  danger = false,
+  onClick,
+  children,
+}: {
+  label: string;
+  danger?: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      aria-label={label}
+      title={label}
+      onClick={onClick}
+      className={cn(
+        'flex h-8 w-8 items-center justify-center rounded-lg text-[#4a3f35]/40 outline-none transition-[color,background-color,transform] duration-150 active:scale-[0.94] focus-visible:ring-2 focus-visible:ring-[#957e5e]/50 [&>svg]:h-4 [&>svg]:w-4',
+        danger ? 'hover:bg-destructive/10 hover:text-destructive' : 'hover:bg-black/5 hover:text-[#4a3f35]',
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function getThumbnail(content: Content): string | null {
+  if (content.type === 'youtube' && content.link) {
+    const videoId = extractYouTubeId(content.link);
+    if (videoId) return `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
+  }
+  if (content.type === 'image' && content.link) {
+    if (/\.(jpg|jpeg|png|gif|webp|svg|avif)(\?.*)?$/i.test(content.link)) {
+      return content.link;
+    }
+  }
+  if (content.extractedMetadata?.preview_image) {
+    return content.extractedMetadata.preview_image;
+  }
+  const legacyMeta = (content as { metadata?: { thumbnail?: string } }).metadata;
+  return legacyMeta?.thumbnail ?? null;
+}
+
+/** "bearerop.in" from a full address. A link saved before links were checked may not parse: show it as it is. */
+function hostOf(link: string): string {
+  try {
+    return new URL(link).hostname.replace(/^www\./, '');
+  } catch {
+    return link;
+  }
+}
+
+function formatDate(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const sameYear = date.getFullYear() === new Date().getFullYear();
+  return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(sameYear ? {} : { year: 'numeric' }) });
 }
 
 function extractYouTubeId(url: string): string | null {

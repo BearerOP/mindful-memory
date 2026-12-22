@@ -2,23 +2,16 @@ import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, Link } from 'react-router-dom';
 import { Brain, ArrowLeft, Loader2 } from 'lucide-react';
-import Masonry from 'react-masonry-css';
 
 import { ContentCard } from '@/components/brain/ContentCard';
 import { ContentCardSkeleton } from '@/components/brain/ContentCardSkeleton';
+import { contentLayoutClass } from '@/components/brain/layout';
 import { brainApi, Content } from '@/lib/api';
 
 // Only passes "hidden" and "visible" down: each card times its own entrance (see gridItemVariants)
 const containerVariants = {
   hidden: {},
   visible: {},
-};
-
-const breakpointColumns = {
-  default: 4,
-  1280: 3,
-  1024: 2,
-  640: 1,
 };
 
 export default function SharedBrain() {
@@ -103,7 +96,7 @@ export default function SharedBrain() {
               <div>
                 <h1 className="text-3xl font-highlight">Shared Brain</h1>
                 <p className="text-xs text-muted-foreground">
-                  {content.length} resources
+                  {content.length} {content.length === 1 ? 'resource' : 'resources'}
                 </p>
               </div>
             </div>
@@ -112,32 +105,23 @@ export default function SharedBrain() {
       </header>
 
       {/* Content */}
-      <main className="container mx-auto px-4 py-6 relative z-10">
+      <main className="container mx-auto max-w-6xl px-4 py-6 relative z-10">
         {isLoading ? (
-          <Masonry
-            breakpointCols={breakpointColumns}
-            className="masonry-grid"
-            columnClassName="masonry-grid-column"
-          >
-            {Array.from({ length: 8 }).map((_, i) => (
+          <div className={contentLayoutClass.grid}>
+            {Array.from({ length: 6 }).map((_, i) => (
               <ContentCardSkeleton key={i} index={i} />
             ))}
-          </Masonry>
+          </div>
         ) : (
           <motion.div
             variants={containerVariants}
             initial="hidden"
             animate="visible"
+            className={contentLayoutClass.grid}
           >
-            <Masonry
-              breakpointCols={breakpointColumns}
-              className="masonry-grid"
-              columnClassName="masonry-grid-column"
-            >
-              {content.map((item, index) => (
-                <ContentCard key={item.contentId} content={item} index={index} />
-              ))}
-            </Masonry>
+            {content.map((item, index) => (
+              <ContentCard key={item.contentId} content={item} index={index} />
+            ))}
           </motion.div>
         )}
       </main>

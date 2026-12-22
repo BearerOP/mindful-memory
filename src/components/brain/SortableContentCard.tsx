@@ -2,11 +2,13 @@ import { useSortable } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
 import { ContentCard } from './ContentCard';
 import { Content } from '@/lib/api';
+import type { ViewMode } from './layout';
 
 interface SortableContentCardProps {
     content: Content;
     index: number;
-    viewMode?: 'grid' | 'list';
+    viewMode?: ViewMode;
+    morphGroup?: string;
     onDelete: (id: string) => void;
     onEdit: (content: Content) => void;
 }
@@ -15,6 +17,7 @@ export function SortableContentCard({
     content,
     index,
     viewMode = 'grid',
+    morphGroup,
     onDelete,
     onEdit,
 }: SortableContentCardProps) {
@@ -35,11 +38,12 @@ export function SortableContentCard({
     };
 
     return (
-        <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="touch-none">
+        <div ref={setNodeRef} style={style} {...attributes} {...listeners} className="h-full touch-none">
             <ContentCard
                 content={content}
                 index={index}
                 viewMode={viewMode}
+                morphGroup={morphGroup}
                 onDelete={onDelete}
                 onEdit={onEdit}
             />
