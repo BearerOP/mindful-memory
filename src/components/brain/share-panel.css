@@ -1,0 +1,59 @@
+/* The share panel in the header's popover (SharePanel): a switch, a line that says what is true, the
+   link, and a last line with the number of saves. Every state is one box size: nothing is added or
+   taken away, only swapped in place. */
+
+.sp { --sp-ink: #4a3f35; --sp-earth: #957e5e; --sp-quiet: rgba(74, 63, 53, 0.62); display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; color: var(--sp-ink); font-size: 14px; line-height: 1.4; }
+.sp__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 28px; }
+.sp__title { margin: 0; font-family: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif; font-size: 18px; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+.sp__status { display: flex; align-items: center; gap: 8px; height: 20px; margin: -6px 0 0; font-size: 13px; color: var(--sp-quiet); white-space: nowrap; }
+.sp__status b { font-weight: 600; color: var(--sp-ink); }
+.sp-dot { flex-shrink: 0; width: 7px; height: 7px; border-radius: 50%; background: #c9c1b5; transition: background-color 200ms ease-out, box-shadow 200ms ease-out; }
+.sp-dot[data-on] { background: var(--sp-earth); box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.18); }
+
+/* Two or three wordings in one place: the box is as big as the longest, so nothing beside it moves */
+.sp-swap { display: inline-grid; min-width: 0; }
+.sp-swap > * { grid-area: 1 / 1; min-width: 0; transition: opacity 160ms ease-out, visibility 160ms; }
+.sp-swap > [data-off] { opacity: 0; visibility: hidden; }
+
+.sp-switch { position: relative; flex-shrink: 0; width: 44px; height: 26px; padding: 0; border: 0; border-radius: 13px; background: #d8d0c4; cursor: pointer; outline: none; transition: background-color 200ms ease-out; }
+.sp-switch[aria-checked='true'] { background: var(--sp-earth); }
+.sp-switch:focus-visible { box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.35); }
+.sp-switch:disabled { cursor: progress; }
+.sp-switch__thumb { position: absolute; top: 3px; left: 3px; display: grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(40, 30, 20, 0.28); transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1), scale 120ms ease-out; will-change: transform; }
+.sp-switch[aria-checked='true'] .sp-switch__thumb { translate: 18px 0; }
+.sp-switch:active .sp-switch__thumb { scale: 0.92; }
+.sp-switch__thumb svg { width: 12px; height: 12px; color: var(--sp-earth); opacity: 0; transition: opacity 150ms ease-out; }
+.sp-switch[data-pending] .sp-switch__thumb svg { opacity: 1; animation: sp-spin 700ms linear infinite; }
+@keyframes sp-spin { to { rotate: 360deg; } }
+
+.sp-field { display: flex; align-items: center; gap: 8px; width: 100%; min-width: 0; height: 44px; padding: 0 6px 0 12px; border: 1px solid rgba(149, 126, 94, 0.3); border-radius: 12px; background: #fff; font: inherit; font-size: 13.5px; color: var(--sp-ink); text-align: left; cursor: pointer; outline: none; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.sp-field:focus-visible { box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.28); }
+.sp-field[data-copied] { border-color: var(--sp-earth); }
+.sp-field[data-empty] { border-style: dashed; background: none; color: rgba(74, 63, 53, 0.45); cursor: default; }
+.sp-field__text { display: flex; flex: 1; min-width: 0; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.sp-field__head { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sp-field__tail { flex-shrink: 0; }
+.sp-field__wait { flex: 1; height: 10px; margin-right: 34px; border-radius: 5px; }
+.sp-field__icon { display: grid; place-items: center; flex-shrink: 0; width: 32px; height: 32px; border-radius: 8px; color: var(--sp-earth); transition: background-color 150ms ease-out; }
+@media (hover: hover) {
+  .sp-field:not([data-empty]):hover { border-color: rgba(149, 126, 94, 0.6); }
+  .sp-field:not([data-empty]):hover .sp-field__icon { background: rgba(149, 126, 94, 0.12); }
+}
+/* One icon gives way to the other: the new one grows from a quarter size out of a blur as the old one goes back into it */
+.sp-icons { position: relative; display: block; width: 16px; height: 16px; }
+.sp-icons svg { position: absolute; inset: 0; width: 16px; height: 16px; transition: opacity 200ms ease-out, scale 200ms ease-out, filter 200ms ease-out; will-change: transform; }
+.sp-icons svg[data-off] { opacity: 0; scale: 0.25; filter: blur(4px); }
+
+.sp__foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 20px; font-size: 13px; color: var(--sp-quiet); white-space: nowrap; }
+.sp__foot b { font-weight: 600; color: var(--sp-ink); font-variant-numeric: tabular-nums; }
+.sp-open { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--sp-earth); text-decoration: none; border-radius: 4px; outline: none; transition: color 150ms ease-out, opacity 200ms ease-out; }
+.sp-open svg { width: 14px; height: 14px; }
+.sp-open:focus-visible { box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.28); }
+.sp-open[aria-disabled='true'] { opacity: 0.35; pointer-events: none; }
+@media (hover: hover) { .sp-open:hover { color: var(--sp-ink); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .sp-switch__thumb, .sp-icons svg { transition-property: opacity, background-color, border-color, color; }
+  .sp-icons svg[data-off] { scale: none; filter: none; }
+  .sp-switch:active .sp-switch__thumb { scale: none; }
+}
