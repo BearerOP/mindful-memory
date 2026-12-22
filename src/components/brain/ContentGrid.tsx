@@ -4,7 +4,8 @@ import {
   DndContext,
   closestCenter,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   useSensor,
   useSensors,
   DragEndEvent,
@@ -89,11 +90,13 @@ export function ContentGrid({
   }, [remoteContent]);
 
   const sensors = useSensors(
-    useSensor(PointerSensor, {
-      activationConstraint: {
-        delay: 250,
-        distance: 5,
-      },
+    // A mouse drag starts once the card has moved a little, so a plain click still opens its link
+    useSensor(MouseSensor, {
+      activationConstraint: { distance: 6 },
+    }),
+    // A finger has to rest on the card first. A swipe scrolls the page, as it should
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 300, tolerance: 8 },
     }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
