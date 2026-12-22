@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Brain, Mail, Loader2, ArrowLeft, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -7,9 +7,10 @@ import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { useAuth } from '@/contexts/AuthContext';
-import { useNavigate, Link } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { sileo } from 'sileo';
-import { authApi } from '@/lib/api';
+import { ApiError, authApi } from '@/lib/api';
+import { readLastSignIn, rememberSignIn } from '@/lib/lastSignIn';
 import { easeOut } from '@/lib/motion';
 
 const containerVariants = {
@@ -30,14 +31,74 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: easeOut } },
 };
 
+/**
+ * A Google sign-in that matched an existing password account comes back here with proof of that
+ * sign-in. Giving the account's password once connects the two. The email is read for display
+ * only: the server checks the proof itself.
+ */
+function readConnect(search: string): { token: string; email: string } | null {
+  const token = new URLSearchParams(search).get('connect');
+  if (!token) return null;
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return typeof payload.email === 'string' ? { token, email: payload.email } : null;
+  } catch {
+    return null;
+  }
+}
+
+function LastUsed() {
+  return (
+    <span className="pointer-events-none absolute -top-2 right-3 rounded-full border border-earth/30 bg-white px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-earth-dark shadow-sm">
+      Last used
+    </span>
+  );
+}
+
 export default function Login() {
-  const [email, setEmail] = useState('');
+  const location = useLocation();
+  const [connect, setConnect] = useState(() => readConnect(location.search));
+  const [googleNote, setGoogleNote] = useState<string | null>(() =>
+    new URLSearchParams(location.search).get('google') === 'unverified'
+      ? 'Google has not confirmed that email address, so it cannot be used to sign in.'
+      : null,
+  );
+  // Read once: signing in on this page must not move the hint while it is on screen
+  const [lastUsed] = useState(readLastSignIn);
+  const [email, setEmail] = useState(() => connect?.email ?? '');
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
   const { signInWithGoogle, setToken } = useAuth();
   const navigate = useNavigate();
+
+  // What came in the address has been read. It has no business staying in the address bar or the history
+  useEffect(() => {
+    if (location.search) navigate('/login', { replace: true });
+  }, [location.search, navigate]);
+
+  const leaveConnect = () => {
+    setConnect(null);
+    setPassword('');
+    setErrors({});
+  };
+
+  const handleKeepSeparate = async () => {
+    if (!connect) return;
+    try {
+      setIsLoading(true);
+      const response = await authApi.googleSeparate(connect.token);
+      if (!setToken(response.token)) throw new Error('The server did not return a valid sign in. Please try again.');
+      rememberSignIn('google');
+      navigate('/brain');
+    } catch (error) {
+      if (error instanceof ApiError && error.code === 'connect_expired') leaveConnect();
+      sileo.error({ title: 'Sign in failed', description: error instanceof Error ? error.message : 'Please try again.' });
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const handleGoogleSignIn = async () => {
     try {
@@ -73,14 +134,24 @@ export default function Login() {
         setIsSignUp(false);
         setPassword('');
       } else {
-        const response = await authApi.login(email.trim(), password);
+        const response = await authApi.login(email.trim(), password, connect?.token);
         if (response.token && setToken(response.token)) {
+          rememberSignIn(connect ? 'google' : 'email');
+          if (response.connected) {
+            sileo.success({ title: 'Google connected', description: 'Google and your password now open the same account.' });
+          }
           navigate('/brain');
         } else {
           throw new Error('The server did not return a valid sign in. Please try again.');
         }
       }
     } catch (error: any) {
+      if (error instanceof ApiError && error.code === 'google_account') {
+        // Not a failure to announce: the answer is the button above the form
+        setGoogleNote(error.message);
+        return;
+      }
+      if (error instanceof ApiError && error.code === 'connect_expired') leaveConnect();
       sileo.error({ title: 'Authentication failed', description: error.message || 'Please check your credentials and try again.' });
     } finally {
       setIsLoading(false);
@@ -124,17 +195,26 @@ export default function Login() {
               </div>
             </motion.div>
             <motion.div variants={itemVariants}>
-              <CardTitle className="text-2xl font-bold">{isSignUp ? 'Create your account' : 'Welcome back'}</CardTitle>
+              <CardTitle className="text-2xl font-bold">
+                {connect ? 'Connect Google' : isSignUp ? 'Create your account' : 'Welcome back'}
+              </CardTitle>
               <CardDescription className="text-base mt-2">
-                {isSignUp ? 'Sign up to start your Second Brain' : 'Sign in to access your Second Brain'}
+                {connect ? (
+                  <>
+                    You already have an account for <span className="font-medium text-foreground [overflow-wrap:anywhere]">{connect.email}</span>.
+                    Enter its password once, and Google will open the same account from now on.
+                  </>
+                ) : isSignUp ? 'Sign up to start your Second Brain' : 'Sign in to access your Second Brain'}
               </CardDescription>
             </motion.div>
           </CardHeader>
 
           <CardContent className="space-y-6">
             <>
+              {!connect && (
+              <>
               {/* Google Sign In */}
-              <motion.div variants={itemVariants}>
+              <motion.div variants={itemVariants} className="relative">
                 <Button
                   variant="outline"
                   className="w-full h-12 text-base rounded-xl glass hover:scale-[1.02] transition-transform"
@@ -165,6 +245,10 @@ export default function Login() {
                   )}
                   Continue with Google
                 </Button>
+                {!isSignUp && lastUsed === 'google' && <LastUsed />}
+                {googleNote && (
+                  <p id="google-note" role="alert" className="mt-2 text-sm text-earth-dark text-left">{googleNote}</p>
+                )}
               </motion.div>
 
               {/* Divider */}
@@ -181,6 +265,8 @@ export default function Login() {
                   </span>
                 </div>
               </motion.div>
+              </>
+              )}
 
               {/* Email Form */}
               <motion.form
@@ -199,8 +285,11 @@ export default function Login() {
                     onChange={(e) => {
                       setEmail(e.target.value);
                       if (errors.username) setErrors((current) => ({ ...current, username: undefined }));
+                      if (googleNote) setGoogleNote(null);
                     }}
-                    className="h-12 rounded-xl"
+                    // While connecting, the account is the one Google matched
+                    readOnly={!!connect}
+                    className={`h-12 rounded-xl ${connect ? 'bg-muted/60 text-muted-foreground' : ''}`}
                     autoComplete="username"
                     autoCapitalize="none"
                     spellCheck={false}
@@ -226,6 +315,7 @@ export default function Login() {
                     }}
                     className="h-12 rounded-xl"
                     autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    autoFocus={!!connect}
                     maxLength={20}
                     aria-invalid={!!errors.password}
                     aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
@@ -237,32 +327,57 @@ export default function Login() {
                     <p id="password-hint" className="text-sm text-muted-foreground">8 to 20 characters.</p>
                   ) : null}
                 </div>
-                <Button
-                  type="submit"
-                  className="w-full h-12 text-base rounded-xl bg-earth hover:bg-earth-dark text-white font-medium shadow-sm transition-all"
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  ) : (
-                    <Mail className="w-5 h-5 mr-2" />
-                  )}
-                  {isSignUp ? 'Create Account' : 'Sign In'}
-                </Button>
+                <div className="relative">
+                  <Button
+                    type="submit"
+                    className="w-full h-12 text-base rounded-xl bg-earth hover:bg-earth-dark text-white font-medium shadow-sm transition-colors"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? (
+                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                    ) : (
+                      <Mail className="w-5 h-5 mr-2" />
+                    )}
+                    {connect ? 'Connect and sign in' : isSignUp ? 'Create Account' : 'Sign In'}
+                  </Button>
+                  {!connect && !isSignUp && lastUsed === 'email' && <LastUsed />}
+                </div>
               </motion.form>
 
-              <motion.div variants={itemVariants} className="text-center mt-4 text-sm">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsSignUp(!isSignUp);
-                    setErrors({});
-                  }}
-                  className="text-earth font-medium hover:text-earth-dark hover:underline"
-                >
-                  {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
-                </button>
-              </motion.div>
+              {connect ? (
+                <motion.div variants={itemVariants} className="flex items-center justify-between mt-4 text-sm">
+                  <button
+                    type="button"
+                    onClick={handleKeepSeparate}
+                    disabled={isLoading}
+                    className="text-earth font-medium hover:text-earth-dark hover:underline disabled:opacity-50"
+                  >
+                    Keep Google as a separate account
+                  </button>
+                  <button
+                    type="button"
+                    onClick={leaveConnect}
+                    disabled={isLoading}
+                    className="text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div variants={itemVariants} className="text-center mt-4 text-sm">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsSignUp(!isSignUp);
+                      setErrors({});
+                      setGoogleNote(null);
+                    }}
+                    className="text-earth font-medium hover:text-earth-dark hover:underline"
+                  >
+                    {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
+                  </button>
+                </motion.div>
+              )}
             </>
           </CardContent>
         </Card>

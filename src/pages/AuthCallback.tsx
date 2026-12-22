@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
 import { sileo } from 'sileo';
+import { rememberSignIn } from '@/lib/lastSignIn';
 
 export default function AuthCallback() {
     const navigate = useNavigate();
@@ -15,6 +16,8 @@ export default function AuthCallback() {
 
         // Anything can be typed into this address, so the token has to look like a live sign-in
         if (token && setToken(token)) {
+            // This page is only reached from a Google sign-in
+            rememberSignIn('google');
             navigate('/brain', { replace: true });
         } else {
             sileo.error({ title: 'Sign in failed', description: 'Could not complete the sign in. Please try again.' });
