@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { motion, Variants } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Youtube,
   FileText,
@@ -18,6 +18,7 @@ import {
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Content, ContentType } from '@/lib/api';
+import { gridItemVariants } from '@/lib/motion';
 import { useAuth } from '@/contexts/AuthContext';
 import { useQueryClient } from '@tanstack/react-query';
 import { sileo } from 'sileo';
@@ -29,19 +30,6 @@ interface ContentCardProps {
   onDelete?: (contentId: string) => void;
   onEdit?: (content: Content) => void;
 }
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: 'spring' as const,
-      stiffness: 100,
-      damping: 12,
-    },
-  },
-};
 
 const typeIcons: Record<ContentType, React.ReactNode> = {
   youtube: <Youtube className="w-4 h-4" />,
@@ -109,11 +97,9 @@ export function ContentCard({
   if (viewMode === 'list') {
     return (
       <motion.div
-        layout
-        initial={{ opacity: 0, x: -20 }}
-        animate={{ opacity: 1, x: 0 }}
-        transition={{ delay: index * 0.05 }}
-        className="group relative bg-[#fcfaf8]/80 backdrop-blur-sm border border-border/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-6 hover:shadow-xl hover:border-earth/30 transition-all duration-300"
+        variants={gridItemVariants}
+        custom={index}
+        className="group relative bg-[#fcfaf8]/80 backdrop-blur-sm border border-border/50 rounded-2xl p-4 flex flex-col sm:flex-row gap-6 hover:shadow-xl hover:border-earth/30 transition-[box-shadow,border-color] duration-200"
       >
         <div className="relative w-full sm:w-48 h-32 flex-shrink-0 rounded-xl overflow-hidden bg-white/50 border border-border/20 shadow-inner">
           {thumbnail && !imageError ? (
@@ -191,17 +177,17 @@ export function ContentCard({
 
   return (
     <motion.div
-      layout
-      variants={itemVariants}
-      className={`group relative bg-[#fcfaf8] border border-border/50 rounded-[1.4rem] overflow-hidden hover:shadow-md hover:border-earth/30 transition-all duration-500 flex flex-col h-fit hover-lift selection:bg-[#957e5e]/20 active:scale-[0.98] ${isExpanded ? 'z-40' : 'z-auto'}`}
+      variants={gridItemVariants}
+      custom={index}
+      className={`group relative bg-[#fcfaf8] border border-border/50 rounded-[1.4rem] overflow-hidden hover:shadow-md hover:border-earth/30 flex flex-col h-fit hover-lift selection:bg-[#957e5e]/20 active:scale-[0.98] ${isExpanded ? 'z-40' : 'z-auto'}`}
       onClick={() => setIsExpanded(!isExpanded)}
     >
 
-      <div className="absolute top-4 right-4 z-20 flex gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-[-10px] group-hover:translate-y-0">
+      <div className="absolute top-4 right-4 z-20 flex gap-2 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-[opacity,transform] duration-200 ease-out-strong -translate-y-1 group-hover:translate-y-0 group-focus-within:translate-y-0">
         <Button
           variant="secondary"
           size="icon"
-          className="w-9 h-9 rounded-xl bg-white/60 backdrop-blur-md border border-white/20 text-[#4a3f35] hover:bg-white hover:text-[#957e5e] shadow-lg transition-all"
+          className="w-9 h-9 rounded-xl bg-white/60 backdrop-blur-md border border-white/20 text-[#4a3f35] hover:bg-white hover:text-[#957e5e] shadow-lg transition-colors"
           onClick={(e) => {
             e.stopPropagation();
             onEdit?.(content);
@@ -212,7 +198,7 @@ export function ContentCard({
         <Button
           variant="secondary"
           size="icon"
-          className="w-9 h-9 rounded-xl bg-white/60 backdrop-blur-md border border-white/20 text-destructive/70 hover:bg-destructive hover:text-white shadow-lg transition-all"
+          className="w-9 h-9 rounded-xl bg-white/60 backdrop-blur-md border border-white/20 text-destructive/70 hover:bg-destructive hover:text-white shadow-lg transition-colors"
           onClick={(e) => {
             e.stopPropagation();
             onDelete?.(content.contentId);
@@ -227,7 +213,7 @@ export function ContentCard({
           <img
             src={thumbnail}
             alt={content.title}
-            className={`w-full h-full object-cover transition-all duration-500 ${imageLoaded ? 'blur-0 opacity-100' : 'blur-xl opacity-0'}`}
+            className={`w-full h-full object-cover transition-[opacity,filter] duration-300 ease-out ${imageLoaded ? 'blur-0 opacity-100' : 'blur-md opacity-0'}`}
             onLoad={() => setImageLoaded(true)}
             onError={() => setImageError(true)}
           />
@@ -236,12 +222,12 @@ export function ContentCard({
             {typeIcons[content.type]}
           </div>
         )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-200" />
       </div>
 
       <div className="p-6 pb-3 flex flex-col gap-4">
         <div className="space-y-2">
-          <h3 className="text-xl font-serif-premium font-[700] text-[#4a3f35] group-hover:text-[#957e5e] transition-colors duration-300 leading-tight">
+          <h3 className="text-xl font-serif-premium font-[700] text-[#4a3f35] group-hover:text-[#957e5e] transition-colors duration-200 leading-tight">
             {content.title}
           </h3>
           <p className="text-[#4a3f35]/50 text-xs font-medium tracking-tight truncate flex items-center gap-1.5">
@@ -254,7 +240,7 @@ export function ContentCard({
           {content.tags?.slice(0, 3).map((tag) => (
             <span
               key={tag.tagId}
-              className="px-3 py-1 rounded-full bg-white border border-[#957e5e]/10 text-[11px] text-[#957e5e] font-serif italic transition-all hover:bg-[#957e5e] hover:text-white hover:border-[#957e5e]"
+              className="px-3 py-1 rounded-full bg-white border border-[#957e5e]/10 text-[11px] text-[#957e5e] font-serif italic transition-colors hover:bg-[#957e5e] hover:text-white hover:border-[#957e5e]"
             >
               #{tag.title}
             </span>

@@ -201,16 +201,20 @@
       0 0 0 1px hsl(40 25% 87% / 0.5);
   }
 
-  /* Hover lift animation */
+  /* Hover lift. Uses `translate`, not `transform`: Framer Motion writes an inline transform on
+     the cards, which would cancel a transform set from a class. */
   .hover-lift {
-    @apply transition-all duration-300 ease-out;
+    transition: translate 200ms cubic-bezier(0.23, 1, 0.32, 1), box-shadow 200ms ease, border-color 200ms ease;
   }
 
-  .hover-lift:hover {
-    @apply -translate-y-1;
-    box-shadow:
-      0 20px 25px -5px hsl(35 18% 49% / 0.1),
-      0 8px 10px -6px hsl(35 18% 49% / 0.1);
+  /* Touch screens fire hover on tap and leave it stuck, so only lift for a real pointer */
+  @media (hover: hover) and (pointer: fine) {
+    .hover-lift:hover {
+      translate: 0 -4px;
+      box-shadow:
+        0 20px 25px -5px hsl(35 18% 49% / 0.1),
+        0 8px 10px -6px hsl(35 18% 49% / 0.1);
+    }
   }
 
   /* Shimmer animation for skeletons */

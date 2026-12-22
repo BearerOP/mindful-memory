@@ -8,14 +8,10 @@ import { ContentCard } from '@/components/brain/ContentCard';
 import { ContentCardSkeleton } from '@/components/brain/ContentCardSkeleton';
 import { brainApi, Content } from '@/lib/api';
 
+// Only passes "hidden" and "visible" down: each card times its own entrance (see gridItemVariants)
 const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-    },
-  },
+  hidden: {},
+  visible: {},
 };
 
 const breakpointColumns = {
@@ -59,8 +55,6 @@ export default function SharedBrain() {
         <div className="text-center z-10 px-4">
           <motion.div
             className="w-20 h-20 rounded-3xl bg-muted flex items-center justify-center mx-auto mb-6"
-            animate={{ scale: [1, 1.05, 1] }}
-            transition={{ duration: 2, repeat: Infinity }}
           >
             {/* <Brain className="w-10 h-10 text-muted-foreground" /> */}
 
@@ -86,7 +80,7 @@ export default function SharedBrain() {
       className="min-h-screen bg-gradient-hero relative"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.3 }}
     >
       {/* <FloatingBubbles /> */}
 

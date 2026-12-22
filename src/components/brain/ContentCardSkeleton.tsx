@@ -1,22 +1,10 @@
-import { motion, Variants } from 'framer-motion';
+import { motion } from 'framer-motion';
 import { Card } from '@/components/ui/card';
+import { gridItemVariants } from '@/lib/motion';
 
 interface ContentCardSkeletonProps {
   index: number;
 }
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: 'spring' as const,
-      stiffness: 100,
-      damping: 12,
-    },
-  },
-};
 
 export function ContentCardSkeleton({ index }: ContentCardSkeletonProps) {
   // Vary heights for visual interest
@@ -25,10 +13,10 @@ export function ContentCardSkeleton({ index }: ContentCardSkeletonProps) {
 
   return (
     <motion.div
-      variants={itemVariants}
+      variants={gridItemVariants}
+      custom={index}
       initial="hidden"
       animate="visible"
-      transition={{ delay: index * 0.05 }}
       className="mb-4"
     >
       <Card className="glass-card overflow-hidden">
