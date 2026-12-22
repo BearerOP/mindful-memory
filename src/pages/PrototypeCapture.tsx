@@ -7,7 +7,7 @@ import { Input } from '@/components/ui/input';
 import { FilterBar } from '@/components/brain/FilterBar';
 import { CapturePanel, type CaptureVariant } from '@/components/proto/CapturePanel';
 import { SaveCard, type CardVariant } from '@/components/proto/SaveCard';
-import type { CaptureServices } from '@/components/proto/useCapture';
+import type { CaptureServices } from '@/hooks/useCapture';
 import { SAMPLE_READ, SAMPLE_SAVES } from '@/components/proto/samples';
 import { Seg } from '@/components/proto/Chrome';
 import type { Content, ExtractedMetadata } from '@/lib/api';
