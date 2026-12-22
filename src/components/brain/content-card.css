@@ -1,0 +1,180 @@
+/* The saved-link card and its placeholder (ContentCard, ContentCardSkeleton).
+   The corner, the mat round the picture, the padding round the words and the place of the buttons
+   are not written here: they come from cardShape in layout.ts, as --cc-r, --cc-pad, --cc-words and
+   --cc-actions on the card. */
+
+.cc-card {
+  --cc-ink: #4a3f35;
+  --cc-quiet: #8c867f;
+  --cc-earth: #957e5e;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  height: 100%;
+  padding: var(--cc-pad);
+  background: #fff;
+  border: 1px solid #e9e4dc;
+  /* `scale`, not `transform`: Motion writes an inline transform on the card while it travels */
+  transition: scale 200ms cubic-bezier(0.23, 1, 0.32, 1);
+  -webkit-tap-highlight-color: transparent;
+}
+.cc-card[data-view='list'] { flex-direction: row; align-items: center; gap: 14px; padding-right: 10px; }
+.cc-card ::selection { background: rgba(149, 126, 94, 0.2); }
+
+/* The deeper edge and shadow are a layer of their own, faded in: only opacity changes on hover, and the card does not move */
+.cc-card::before {
+  content: '';
+  position: absolute;
+  inset: -1px;
+  z-index: -1;
+  border-radius: inherit;
+  border: 1px solid rgba(149, 126, 94, 0.5);
+  box-shadow: 0 14px 30px -16px rgba(74, 63, 53, 0.32), 0 2px 6px -2px rgba(74, 63, 53, 0.08);
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+  pointer-events: none;
+}
+
+@media (hover: hover) {
+  .cc-card:hover::before { opacity: 1; }
+  .cc-card:hover .cc-zoom { scale: 1.03; }
+  .cc-card[data-view='grid']:hover .cc-pill { opacity: 1; scale: 1; }
+  .cc-card:hover .cc-link { color: var(--cc-earth); }
+}
+/* Pressed: the link is stretched over the card, so this is every press that is not on a button */
+.cc-card:has(.cc-link:active) { scale: 0.985; transition-duration: 120ms; }
+
+/* The picture: 16:9, which keeps a link preview to within 3% of each side. It grows inside this frame on hover. */
+.cc-media {
+  position: relative;
+  flex-shrink: 0;
+  overflow: hidden;
+  container-type: size;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  background: #efe9df;
+}
+.cc-card[data-view='list'] .cc-media { width: 108px; }
+/* A hairline inside the picture's edge, so a white preview still ends somewhere */
+.cc-media::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(40, 30, 20, 0.07); pointer-events: none; }
+.cc-zoom { position: absolute; inset: 0; transition: scale 300ms cubic-bezier(0.23, 1, 0.32, 1); }
+.cc-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: 0; filter: blur(10px); transition: opacity 300ms ease-out, filter 300ms ease-out; }
+.cc-img[data-loaded] { opacity: 1; filter: none; }
+
+/* No picture: the save's own words, set as a cover */
+.cc-cover { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; padding: 9cqmin 9cqmin 8cqmin; background: radial-gradient(130% 100% at 20% 0%, #f8f2e8 0%, #ebe1d1 100%); color: #5b4d3d; }
+.cc-cover__site { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(91, 77, 61, 0.7); }
+.cc-cover__site svg { flex-shrink: 0; width: 14px; height: 14px; }
+.cc-cover__site span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cc-cover__words { margin: 0; font-size: clamp(17px, 10.5cqw, 30px); line-height: 1.16; letter-spacing: -0.01em; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; text-wrap: balance; }
+.cc-cover__mark { display: none; }
+/* As many lines of the title as the frame has room for */
+@container (min-height: 200px) { .cc-cover__words { -webkit-line-clamp: 4; } }
+@container (min-height: 250px) { .cc-cover__words { -webkit-line-clamp: 5; } }
+/* In the rows the picture is a thumbnail: the kind's mark alone */
+@container (max-width: 150px) {
+  .cc-cover { align-items: center; justify-content: center; padding: 0; }
+  .cc-cover__site, .cc-cover__words { display: none; }
+  .cc-cover__mark { display: block; color: rgba(149, 126, 94, 0.6); }
+  .cc-cover__mark svg { width: 20px; height: 20px; }
+}
+
+.cc-words { display: flex; flex: 1; flex-direction: column; gap: 3px; min-width: 0; padding: var(--cc-words); }
+
+/* 'HouseOfMontague Words' is the display serif without its figures (see index.css) */
+.cc-title, .cc-cover__words { font-family: 'HouseOfMontague Words', 'HouseOfMontague Fallback', Georgia, serif; }
+.cc-title {
+  margin: 0;
+  min-width: 0;
+  /* Room for two lines even when there is one, so every card and its placeholder are one height */
+  min-height: 50px;
+  font-weight: 700;
+  font-size: 19px;
+  line-height: 25px;
+  color: var(--cc-ink);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+.cc-card[data-view='list'] .cc-title { min-height: 0; -webkit-line-clamp: 1; font-size: 17px; line-height: 23px; }
+.cc-link { color: inherit; text-decoration: none; outline: none; transition: color 200ms ease-out; }
+/* Stretched over the whole card, so a click anywhere but a button opens the link */
+.cc-link::after { content: ''; position: absolute; inset: 0; z-index: 1; border-radius: var(--cc-r); }
+.cc-link:focus-visible::after { outline: 2px solid var(--cc-earth); outline-offset: 2px; }
+
+.cc-meta { display: flex; align-items: center; gap: 6px; min-width: 0; margin: 0; font-size: 13px; line-height: 18px; color: var(--cc-quiet); font-variant-numeric: tabular-nums; }
+.cc-meta time { flex-shrink: 0; }
+.cc-meta i { flex-shrink: 0; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.55; }
+.cc-meta span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Above the stretched link, so the buttons take their own clicks */
+.cc-actions { z-index: 2; }
+.cc-pill { display: flex; align-items: center; gap: 1px; }
+/* Grid: over the picture's corner, waiting for hover or keyboard focus. Always there where nothing can hover. */
+.cc-card[data-view='grid'] .cc-actions { position: absolute; top: calc(var(--cc-pad) + var(--cc-actions)); right: calc(var(--cc-pad) + var(--cc-actions)); }
+.cc-card[data-view='grid'] .cc-pill {
+  padding: 3px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.9);
+  -webkit-backdrop-filter: blur(10px) saturate(1.4);
+  backdrop-filter: blur(10px) saturate(1.4);
+  box-shadow: 0 0 0 1px rgba(40, 30, 20, 0.06), 0 4px 12px -4px rgba(40, 30, 20, 0.25);
+  opacity: 0;
+  scale: 0.96;
+  transform-origin: top right;
+  transition: opacity 150ms ease-out, scale 150ms ease-out;
+}
+.cc-card[data-view='grid']:focus-within .cc-pill { opacity: 1; scale: 1; }
+@media (hover: none) { .cc-card[data-view='grid'] .cc-pill { opacity: 1; scale: 1; } }
+/* Rows: in line, at the end */
+.cc-card[data-view='list'] .cc-actions { position: relative; flex-shrink: 0; }
+.cc-act { display: grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 8px; background: none; color: rgba(74, 63, 53, 0.74); cursor: pointer; outline: none; transition: background-color 150ms ease-out, color 150ms ease-out, scale 120ms ease-out; }
+.cc-act svg { width: 15px; height: 15px; }
+.cc-act:active { scale: 0.92; }
+.cc-act:focus-visible { box-shadow: 0 0 0 2px rgba(149, 126, 94, 0.6); }
+@media (hover: hover) {
+  .cc-act:hover { background: rgba(40, 30, 20, 0.07); color: #4a3f35; }
+  .cc-act[data-danger]:hover { background: rgba(190, 50, 40, 0.1); color: #b93a2f; }
+}
+.cc-card[data-view='list'] .cc-act { width: 32px; height: 32px; color: rgba(74, 63, 53, 0.5); }
+
+/* The placeholder: the card's own boxes, with bars where the words will be */
+.cc-card--skeleton::before { display: none; }
+.cc-card--skeleton .cc-bar { display: block; border-radius: 4px; }
+.cc-card--skeleton .cc-title { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-around; height: 50px; }
+.cc-card--skeleton[data-view='list'] .cc-title { height: 23px; }
+.cc-card--skeleton[data-view='list'] .cc-title .cc-bar + .cc-bar { display: none; }
+.cc-card--skeleton .cc-meta { height: 18px; }
+.cc-card--skeleton .cc-act { cursor: default; }
+
+@media (max-width: 639px) {
+  .cc-meta { font-size: 12px; line-height: 17px; }
+  .cc-card--skeleton .cc-meta { height: 17px; }
+  .cc-card[data-view='grid'] .cc-pill { padding: 2px; border-radius: 9px; }
+  .cc-card[data-view='grid'] .cc-act { width: 26px; height: 26px; border-radius: 7px; }
+
+  /* Rows on a phone: the words and four buttons do not fit on one line. The title takes two lines
+     beside the picture, and the date shares the line under it with the buttons. */
+  .cc-card[data-view='list'] { display: grid; grid-template-columns: 96px minmax(0, 1fr) auto; grid-template-rows: auto auto; align-items: center; gap: 2px 10px; padding-right: 4px; }
+  .cc-card[data-view='list'] .cc-media { grid-row: 1 / 3; width: 96px; aspect-ratio: 4 / 3; }
+  .cc-card[data-view='list'] .cc-words { display: contents; }
+  .cc-card[data-view='list'] .cc-title { grid-column: 2 / 4; min-height: 42px; padding-right: 6px; -webkit-line-clamp: 2; font-size: 16px; line-height: 21px; }
+  .cc-card[data-view='list'] .cc-meta { grid-column: 2; }
+  .cc-card[data-view='list'] .cc-actions { grid-column: 3; grid-row: 2; }
+  .cc-card[data-view='list'] .cc-act { width: 28px; height: 28px; }
+  .cc-card--skeleton[data-view='list'] .cc-title { height: 42px; }
+  .cc-card--skeleton[data-view='list'] .cc-title .cc-bar + .cc-bar { display: block; }
+}
+/* Narrower still, and the date alone fits beside the buttons */
+@media (max-width: 479px) {
+  .cc-card[data-view='list'] .cc-meta i, .cc-card[data-view='list'] .cc-meta span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cc-card, .cc-zoom, .cc-pill, .cc-act { transition-property: opacity, background-color, color; }
+  .cc-card:hover .cc-zoom, .cc-card:has(.cc-link:active) { scale: none; }
+  .cc-pill, .cc-card:hover .cc-pill, .cc-act:active { scale: none; }
+}

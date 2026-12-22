@@ -26,6 +26,24 @@
   line-gap-override: 8.7%;
 }
 
+/*
+ * The display face is a demo cut with no figures: it draws a block for every digit. This name is the
+ * same file without that range, with the figures taken from a serif the device has, so a title with
+ * a number in it reads. Neither face names a weight: the two must match, or a bold title would take
+ * only one of them.
+ */
+@font-face {
+  font-family: 'HouseOfMontague Words';
+  src: url('/fonts/HouseOfMontagueDEMO.otf') format('opentype');
+  font-display: swap;
+  unicode-range: U+0020-002F, U+003A-10FFFF;
+}
+@font-face {
+  font-family: 'HouseOfMontague Words';
+  src: local('Didot'), local('Georgia');
+  unicode-range: U+0030-0039;
+}
+
 /* Second Brain - Earthy Beige System */
 /* All colors MUST be HSL */
 
