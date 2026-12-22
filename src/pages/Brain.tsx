@@ -11,11 +11,12 @@ import { ContentGrid } from '@/components/brain/ContentGrid';
 import { AddResourceModal } from '@/components/brain/AddResourceModal';
 import { FilterBar } from '@/components/brain/FilterBar';
 import { ShareBrainPopover } from '@/components/brain/ShareBrainPopover';
+import type { ViewMode } from '@/components/brain/layout';
 import { useProfile } from '@/hooks/useProfile';
 import { sileo } from 'sileo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/hooks/useDebounce';
-import { easeOut } from '@/lib/motion';
+import { easeOut, markerSlide } from '@/lib/motion';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -32,6 +33,16 @@ const itemVariants = {
   visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: easeOut } },
 };
 
+const tabs = [
+  { id: 'added', label: 'Recently added' },
+  { id: 'saved', label: 'Saved Resources' },
+] as const;
+
+const views = [
+  { id: 'grid', label: 'Grid view', icon: LayoutGrid },
+  { id: 'list', label: 'List view', icon: List },
+] as const;
+
 export default function Brain() {
   const { signOut } = useAuth();
   const { firstName, isLoading: isProfileLoading } = useProfile();
@@ -42,7 +53,7 @@ export default function Brain() {
   const [editContent, setEditContent] = useState<any | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [activeTab, setActiveTab] = useState<'added' | 'saved'>('added');
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -196,36 +207,49 @@ export default function Brain() {
             >
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-6">
-                    {['added', 'saved'].map((tab) => (
+                  <div className="flex items-center gap-6" role="tablist" aria-label="Which resources to show">
+                    {tabs.map((tab) => (
                       <button
-                        key={tab}
-                        onClick={() => setActiveTab(tab as any)}
-                        className={`transition-colors duration-200 pb-2 border-b-2 text-sm uppercase tracking-wider ${activeTab === tab ? 'text-[#4a3f35] font-bold border-[#957e5e]' : 'text-[#4a3f35]/30 border-transparent hover:text-[#4a3f35] font-medium'}`}
+                        key={tab.id}
+                        role="tab"
+                        aria-selected={activeTab === tab.id}
+                        onClick={() => setActiveTab(tab.id)}
+                        className={`relative pb-2 text-sm uppercase tracking-wider transition-colors duration-200 ${activeTab === tab.id ? 'text-[#4a3f35] font-bold' : 'text-[#4a3f35]/30 hover:text-[#4a3f35] font-medium'}`}
                       >
-                        {tab === 'added' ? 'Recently added' : 'Saved Resources'}
+                        {tab.label}
+                        {/* The underline lives in the selected tab and takes its width; only its place is animated */}
+                        {activeTab === tab.id && (
+                          <motion.span
+                            layoutId="brain-tab-underline"
+                            transition={markerSlide}
+                            className="absolute inset-x-0 bottom-0 h-0.5 rounded-full bg-[#957e5e]"
+                          />
+                        )}
                       </button>
                     ))}
                   </div>
 
                   <div className="flex items-center gap-4">
-                    <div className="flex bg-[#957e5e]/5 p-1 rounded-lg border border-earth/5">
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={`h-7 w-7 p-0 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
-                        onClick={() => setViewMode('grid')}
-                      >
-                        <LayoutGrid className="w-3.5 h-3.5" />
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        className={`h-7 w-7 p-0 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
-                        onClick={() => setViewMode('list')}
-                      >
-                        <List className="w-3.5 h-3.5" />
-                      </Button>
+                    <div className="flex bg-[#957e5e]/5 p-1 rounded-lg border border-earth/5" role="group" aria-label="Layout">
+                      {views.map(({ id, label, icon: Icon }) => (
+                        <button
+                          key={id}
+                          type="button"
+                          aria-label={label}
+                          aria-pressed={viewMode === id}
+                          onClick={() => setViewMode(id)}
+                          className={`relative flex h-7 w-7 items-center justify-center rounded-md outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#957e5e]/50 ${viewMode === id ? 'text-[#957e5e]' : 'text-[#957e5e]/40 hover:text-[#957e5e]/70'}`}
+                        >
+                          {viewMode === id && (
+                            <motion.span
+                              layoutId="brain-view-fill"
+                              transition={markerSlide}
+                              className="absolute inset-0 rounded-md bg-white shadow-sm"
+                            />
+                          )}
+                          <Icon className="relative h-3.5 w-3.5" />
+                        </button>
+                      ))}
                     </div>
 
                     <button className="flex items-center gap-2 text-[#4a3f35]/50 hover:text-[#4a3f35] transition-colors text-[11px] uppercase tracking-widest font-bold group">

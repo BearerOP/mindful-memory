@@ -222,6 +222,7 @@ export function ContentGrid({
                 content={item}
                 index={index}
                 viewMode={viewMode}
+                morphGroup="brain"
                 onDelete={handleDelete}
                 onEdit={handleEdit}
               />
