@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
+import { sileo } from 'sileo';
 
 export default function AuthCallback() {
     const navigate = useNavigate();
@@ -12,10 +13,11 @@ export default function AuthCallback() {
         const queryParams = new URLSearchParams(location.search);
         const token = queryParams.get('token');
 
-        if (token) {
-            setToken(token);
+        // Anything can be typed into this address, so the token has to look like a live sign-in
+        if (token && setToken(token)) {
             navigate('/brain', { replace: true });
         } else {
+            sileo.error({ title: 'Sign in failed', description: 'Could not complete the sign in. Please try again.' });
             navigate('/login', { replace: true });
         }
     }, [location, navigate, setToken]);

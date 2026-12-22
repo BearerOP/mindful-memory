@@ -2,6 +2,9 @@
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3000' : window.location.origin);
 
+/** Fired on window when the server refuses the stored sign-in, so the app can sign the person out. */
+export const AUTH_EXPIRED_EVENT = 'query:auth-expired';
+
 interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -31,6 +34,11 @@ async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T
   const response = await fetch(`${API_BASE_URL}${endpoint}`, config);
 
   if (!response.ok) {
+    // Only for requests made as a signed-in person: a wrong password is also a 401
+    if (token && (response.status === 401 || response.status === 403)) {
+      window.dispatchEvent(new Event(AUTH_EXPIRED_EVENT));
+    }
+
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
 
     if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
@@ -123,12 +131,6 @@ export const authApi = {
     apiCall<{ message: string; token: string }>('/v1/user/login', {
       method: 'POST',
       body: { username, password },
-    }),
-
-  supabaseAuth: (email: string, supabaseId: string) =>
-    apiCall<{ token: string }>('/v1/user/supabase-auth', {
-      method: 'POST',
-      body: { email, supabaseId },
     }),
 };
 

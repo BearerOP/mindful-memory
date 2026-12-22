@@ -1,7 +1,8 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { User, Session } from '@supabase/supabase-js';
-import { authApi, API_BASE_URL } from '@/lib/api';
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { sileo } from 'sileo';
+import { API_BASE_URL, AUTH_EXPIRED_EVENT } from '@/lib/api';
+import { readToken, TOKEN_KEY } from '@/lib/token';
 
 interface AuthUser {
   id: string;
@@ -17,66 +18,97 @@ interface AuthContextType {
   signInWithMagicLink: (email: string) => Promise<void>;
   signOut: () => Promise<void>;
   getToken: () => string | null;
-  setToken: (token: string) => void;
+  /** Stores a sign-in token. Returns false, and stores nothing, when it is not a valid one. */
+  setToken: (token: string) => boolean;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+/** The stored token, or null (and the storage cleared) when it is missing, malformed or expired. */
+function readStoredToken(): string | null {
+  const stored = localStorage.getItem(TOKEN_KEY);
+  if (stored && !readToken(stored)) {
+    localStorage.removeItem(TOKEN_KEY);
+    return null;
+  }
+  return stored;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const [user, setUser] = useState<AuthUser | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [expressToken, setExpressTokenState] = useState<string | null>(() => {
-    return localStorage.getItem('express_token');
-  });
+  const queryClient = useQueryClient();
+  const [expressToken, setExpressTokenState] = useState<string | null>(readStoredToken);
 
-  const setToken = (token: string) => {
-    localStorage.setItem('express_token', token);
+  const tokenInfo = useMemo(() => readToken(expressToken), [expressToken]);
+  const user = useMemo<AuthUser | null>(() => (tokenInfo ? { id: tokenInfo.userId } : null), [tokenInfo]);
+
+  const setToken = useCallback((token: string) => {
+    if (!readToken(token)) return false;
+    localStorage.setItem(TOKEN_KEY, token);
     setExpressTokenState(token);
-    setUser({ id: 'dummy-id' }); // in a real app, parse JWT or fetch /me
-  };
+    return true;
+  }, []);
 
-  useEffect(() => {
-    if (expressToken) {
-      setUser({ id: 'dummy-id' }); // Mocking user id decode
-    } else {
-      setUser(null);
-    }
-    setLoading(false);
-  }, [expressToken]);
-
-  const signInWithGoogle = () => {
-    window.location.href = `${API_BASE_URL}/api/auth/google`;
-  };
-
-  const signInWithMagicLink = async (email: string) => {
-  };
-
-  const signOut = async () => {
+  const signOut = useCallback(async () => {
+    localStorage.removeItem(TOKEN_KEY);
     setExpressTokenState(null);
-    setUser(null);
-    localStorage.removeItem('express_token');
-  };
+    // The next person on this browser must not see this one's saved links
+    queryClient.clear();
+  }, [queryClient]);
 
-  const getToken = () => {
-    return expressToken;
-  };
+  // Sign out when the token runs out, or when the server stops accepting it
+  useEffect(() => {
+    const endSession = () => {
+      if (!localStorage.getItem(TOKEN_KEY)) return;
+      signOut();
+      sileo.error({ title: 'Session expired', description: 'Please sign in again.' });
+    };
 
-  return (
-    <AuthContext.Provider
-      value={{
-        user,
-        loading,
-        expressToken,
-        signInWithGoogle,
-        signInWithMagicLink,
-        signOut,
-        getToken,
-        setToken,
-      }}
-    >
-      {children}
-    </AuthContext.Provider>
-  );
+    window.addEventListener(AUTH_EXPIRED_EVENT, endSession);
+    const timer = tokenInfo?.expiresAt
+      ? window.setTimeout(endSession, Math.max(0, tokenInfo.expiresAt - Date.now()))
+      : undefined;
+
+    return () => {
+      window.removeEventListener(AUTH_EXPIRED_EVENT, endSession);
+      window.clearTimeout(timer);
+    };
+  }, [tokenInfo, signOut]);
+
+  // Signing in or out in one tab applies to the others
+  useEffect(() => {
+    const syncTabs = (event: StorageEvent) => {
+      if (event.key !== TOKEN_KEY && event.key !== null) return;
+      const next = readStoredToken();
+      if (!next) queryClient.clear();
+      setExpressTokenState(next);
+    };
+
+    window.addEventListener('storage', syncTabs);
+    return () => window.removeEventListener('storage', syncTabs);
+  }, [queryClient]);
+
+  const signInWithGoogle = useCallback(() => {
+    window.location.href = `${API_BASE_URL}/api/auth/google`;
+  }, []);
+
+  const signInWithMagicLink = useCallback(async (_email: string) => {
+  }, []);
+
+  const getToken = useCallback(() => expressToken, [expressToken]);
+
+  const value = useMemo<AuthContextType>(() => ({
+    user,
+    // The token is read from storage before the first render, so there is nothing to wait for
+    loading: false,
+    expressToken,
+    signInWithGoogle,
+    signInWithMagicLink,
+    signOut,
+    getToken,
+    setToken,
+  }), [user, expressToken, signInWithGoogle, signInWithMagicLink, signOut, getToken, setToken]);
+
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
 
 export function useAuth() {
