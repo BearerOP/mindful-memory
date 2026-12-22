@@ -5,6 +5,14 @@ export const API_BASE_URL =
 /** Fired on window when the server refuses the stored sign-in, so the app can sign the person out. */
 export const AUTH_EXPIRED_EVENT = 'query:auth-expired';
 
+/** An error answer from the API. `code` names the cases a page handles in its own way. */
+export class ApiError extends Error {
+  constructor(message: string, public status: number, public code?: string) {
+    super(message);
+    this.name = 'ApiError';
+  }
+}
+
 interface ApiOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'DELETE';
   body?: unknown;
@@ -42,10 +50,10 @@ async function apiCall<T>(endpoint: string, options: ApiOptions = {}): Promise<T
     const error = await response.json().catch(() => ({ message: 'Request failed' }));
 
     if (error.errors && Array.isArray(error.errors) && error.errors.length > 0) {
-      throw new Error(error.errors[0].message || error.message || 'Validation error');
+      throw new ApiError(error.errors[0].message || error.message || 'Validation error', response.status, error.code);
     }
 
-    throw new Error(error.message || `HTTP error! status: ${response.status}`);
+    throw new ApiError(error.message || `HTTP error! status: ${response.status}`, response.status, error.code);
   }
 
   return response.json();
@@ -127,11 +135,31 @@ export const authApi = {
       body: { username, password },
     }),
 
-  login: (username: string, password: string) =>
-    apiCall<{ message: string; token: string }>('/v1/user/login', {
+  /** `connectToken` comes back from a Google sign-in that matched this account: with it, Google is connected. */
+  login: (username: string, password: string, connectToken?: string) =>
+    apiCall<{ message: string; token: string; connected?: boolean }>('/v1/user/login', {
       method: 'POST',
-      body: { username, password },
+      body: connectToken ? { username, password, connectToken } : { username, password },
     }),
+
+  /** Signs in with Google as its own account, when the person chose not to connect it. */
+  googleSeparate: (connectToken: string) =>
+    apiCall<{ token: string }>('/api/auth/google/separate', {
+      method: 'POST',
+      body: { connectToken },
+    }),
+};
+
+export interface Profile {
+  username: string;
+  name: string | null;
+  email: string | null;
+  hasPassword: boolean;
+  hasGoogle: boolean;
+}
+
+export const userApi = {
+  me: (token: string) => apiCall<Profile>('/v1/user/me', { token }),
 };
 
 export const contentApi = {
@@ -181,6 +209,9 @@ export const brainApi = {
       body: { share },
       token,
     }),
+
+  /** The link the signed-in person's collection is shared at, or null when it is private. */
+  getShare: (token: string) => apiCall<{ link: string | null }>('/v1/brain/share', { token }),
 
   getShared: (shareLink: string) =>
     apiCall<{ content: Content[]; shareLink: string }>(`/v1/brain/${shareLink}`),
