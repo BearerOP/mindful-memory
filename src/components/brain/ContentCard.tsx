@@ -20,7 +20,7 @@ import { Content, ContentType } from '@/lib/api';
 import { gridItemVariants, layoutMorph } from '@/lib/motion';
 import { cn } from '@/lib/utils';
 import { sileo } from 'sileo';
-import type { ViewMode } from './layout';
+import { cardTextClass, type ViewMode } from './layout';
 
 interface ContentCardProps {
   content: Content;
@@ -142,7 +142,8 @@ export function ContentCard({
           isList ? 'flex-col gap-1 sm:flex-row sm:items-center sm:gap-4' : 'flex-col gap-4 p-5',
         )}
       >
-        <div className="min-w-0 flex-1 space-y-1.5">
+        {/* Room for two title lines even when there is one: every card is then one height, and so is its placeholder */}
+        <div className={cn('min-w-0 flex-1 space-y-1.5', cardTextClass[viewMode])}>
           <motion.h3
             {...morph('title')}
             layout="position"

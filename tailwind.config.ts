@@ -83,7 +83,7 @@ export default {
       },
       fontFamily: {
         sans: ["Inter", "system-ui", "sans-serif"],
-        highlight: ["HouseOfMontagueDEMO", "sans-serif"],
+        highlight: ["HouseOfMontagueDEMO", "HouseOfMontague Fallback", "Georgia", "serif"],
       },
       keyframes: {
         "accordion-down": {

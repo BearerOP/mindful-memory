@@ -42,7 +42,7 @@ export function EmptyState({ hasFilters, onAdd }: EmptyStateProps) {
       >
         <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center glow-purple">
           {/* <Brain className="w-12 h-12 text-primary" /> */}
-          <img src="/logo.svg" className="w-12 h-12" alt="Logo" />
+          <img src="/logo.svg" width={48} height={48} className="w-12 h-12" alt="Logo" />
         </div>
         <motion.div
           className="absolute -top-2 -right-2"

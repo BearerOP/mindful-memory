@@ -1,4 +1,4 @@
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Youtube,
   FileText,
@@ -63,12 +63,7 @@ export function FilterBar({
   const hasFilters = selectedType || selectedTags.length > 0;
 
   return (
-    <motion.div
-      className={isHeroVariant ? "mb-0" : "mb-6"}
-      initial={{ opacity: 0, y: -6 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.25, ease: easeOut }}
-    >
+    <div className={isHeroVariant ? "relative mb-0" : "mb-6"}>
       <div className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center' : 'mb-3'}`}>
         {!isHeroVariant && <span className="text-sm text-muted-foreground mr-2">Filter by:</span>}
         {contentTypes.map((type) => (
@@ -97,12 +92,18 @@ export function FilterBar({
         ))}
       </div>
 
+      {/* Under the hero this line sits in the room already kept below the filters, out of the flow:
+          the page under it stays where it is when a filter goes on or comes off. It fades, and leaves
+          a little faster than it came. Elsewhere it is in the flow and opens its own room. */}
+      <AnimatePresence initial={false}>
       {hasFilters && (
         <motion.div
-          className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center mt-4' : ''}`}
-          initial={{ opacity: 0, height: 0 }}
-          animate={{ opacity: 1, height: 'auto' }}
-          exit={{ opacity: 0, height: 0 }}
+          key="active"
+          className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'absolute inset-x-0 top-full justify-center pt-4' : 'overflow-hidden'}`}
+          initial={isHeroVariant ? { opacity: 0 } : { opacity: 0, height: 0 }}
+          animate={isHeroVariant ? { opacity: 1 } : { opacity: 1, height: 'auto' }}
+          exit={isHeroVariant ? { opacity: 0, transition: { duration: 0.12, ease: easeOut } } : { opacity: 0, height: 0 }}
+          transition={{ duration: 0.18, ease: easeOut }}
         >
           <span className={`text-sm ${isHeroVariant ? 'text-[#4a3f35]/60' : 'text-muted-foreground'}`}>Active:</span>
 
@@ -157,6 +158,7 @@ export function FilterBar({
           </Button>
         </motion.div>
       )}
-    </motion.div>
+      </AnimatePresence>
+    </div>
   );
 }

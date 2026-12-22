@@ -7,7 +7,7 @@ import { sileo } from 'sileo';
 
 /** The header's share button: makes the collection public at a link, copies that link, or makes it private again. */
 export function ShareBrainPopover() {
-  const { isShared, url, isLoading, isSaving, setShared } = useBrainShare();
+  const { isShared, expectShared, url, isLoading, isSaving, setShared } = useBrainShare();
   const [copied, setCopied] = useState(false);
   const copiedTimer = useRef<number>();
 
@@ -59,13 +59,23 @@ export function ShareBrainPopover() {
       >
         <h2 className="font-serif text-lg font-medium leading-tight">Share your brain</h2>
         <p className="mt-1.5 text-sm leading-relaxed text-[#4a3f35]/60">
-          {isShared
+          {expectShared
             ? 'Anyone with this link can see your saved links. They cannot change anything.'
             : 'Create a link that lets anyone see your saved links. They cannot change anything.'}
         </p>
 
         {isLoading ? (
-          <div className="mt-4 h-10 rounded-xl shimmer" />
+          // The shape of what is about to load: the link and its two actions when the collection
+          // was shared last time, the single button when it was not
+          <div aria-hidden>
+            <div className="mt-4 h-10 rounded-xl shimmer" />
+            {expectShared && (
+              <div className="mt-3 flex h-5 items-center justify-between">
+                <div className="h-3 w-36 rounded shimmer" />
+                <div className="h-3 w-20 rounded shimmer" />
+              </div>
+            )}
+          </div>
         ) : url ? (
           <>
             <div className="mt-4 flex items-center gap-2">
@@ -81,7 +91,12 @@ export function ShareBrainPopover() {
                 className="h-10 shrink-0 rounded-xl bg-[#957e5e] px-3.5 text-white hover:bg-[#4a3f35] active:scale-[0.97] transition-[background-color,transform] duration-150"
               >
                 {copied ? <Check className="mr-1.5 h-4 w-4" /> : <Copy className="mr-1.5 h-4 w-4" />}
-                {copied ? 'Copied' : 'Copy'}
+                {/* Both words share one place, so the button is as wide as the longer one from the start
+                    and the link beside it keeps its width when the word changes */}
+                <span className="grid text-left">
+                  <span className={`col-start-1 row-start-1 ${copied ? 'invisible' : ''}`}>Copy</span>
+                  <span className={`col-start-1 row-start-1 ${copied ? '' : 'invisible'}`}>Copied</span>
+                </span>
               </Button>
             </div>
             <div className="mt-3 flex items-center justify-between text-sm">

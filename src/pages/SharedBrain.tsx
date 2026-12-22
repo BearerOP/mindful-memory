@@ -7,6 +7,7 @@ import { ContentCard } from '@/components/brain/ContentCard';
 import { ContentCardSkeleton } from '@/components/brain/ContentCardSkeleton';
 import { contentLayoutClass } from '@/components/brain/layout';
 import { brainApi, Content } from '@/lib/api';
+import { readLastCount, saveLastCount } from '@/lib/lastCount';
 
 // Only passes "hidden" and "visible" down: each card times its own entrance (see gridItemVariants)
 const containerVariants = {
@@ -19,6 +20,8 @@ export default function SharedBrain() {
   const [content, setContent] = useState<Content[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // As many placeholders as this brain held on the last visit from this device
+  const [placeholders] = useState(() => readLastCount(`shared:${shareLink ?? ''}`));
 
   useEffect(() => {
     const fetchSharedBrain = async () => {
@@ -27,6 +30,7 @@ export default function SharedBrain() {
       try {
         const response = await brainApi.getShared(shareLink);
         setContent(response.content);
+        saveLastCount(`shared:${shareLink}`, response.content.length);
       } catch (err) {
         setError('Could not find this brain. It may not exist or has been made private.');
       } finally {
@@ -52,7 +56,7 @@ export default function SharedBrain() {
             {/* <Brain className="w-10 h-10 text-muted-foreground" /> */}
 
 
-            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="none"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
+            <svg xmlns="http://www.w3.org/2000/svg" width="40" height="40" viewBox="0 0 256 256" fill="none" aria-hidden="true"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
           </motion.div>
           <h1 className="text-3xl font-highlight mb-4">Brain Not Found</h1>
           <p className="text-muted-foreground mb-6 max-w-md">{error}</p>
@@ -91,12 +95,13 @@ export default function SharedBrain() {
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary/20 to-accent/20 flex items-center justify-center">
                 {/* <Brain className="w-5 h-5 text-primary" /> */}
-                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" fill="currentColor"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
+                <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M 28 0 C 83.228 0 128 44.772 128 100 C 128 44.772 172.772 0 228 0 L 256 0 L 256 156 C 256 211.228 211.228 256 156 256 L 100 256 C 44.772 256 0 211.228 0 156 L 0 0 Z" fill="rgb(84, 84, 84)"></path></svg>
               </div>
               <div>
                 <h1 className="text-3xl font-highlight">Shared Brain</h1>
-                <p className="text-xs text-muted-foreground">
-                  {content.length} {content.length === 1 ? 'resource' : 'resources'}
+                {/* Empty while loading: "0 resources" was shown first, then the real count */}
+                <p className="text-xs tabular-nums text-muted-foreground">
+                  {isLoading ? '\u00a0' : `${content.length} ${content.length === 1 ? 'resource' : 'resources'}`}
                 </p>
               </div>
             </div>
@@ -108,8 +113,8 @@ export default function SharedBrain() {
       <main className="container mx-auto max-w-6xl px-4 py-6 relative z-10">
         {isLoading ? (
           <div className={contentLayoutClass.grid}>
-            {Array.from({ length: 6 }).map((_, i) => (
-              <ContentCardSkeleton key={i} index={i} />
+            {Array.from({ length: placeholders }).map((_, i) => (
+              <ContentCardSkeleton key={i} index={i} actions={2} />
             ))}
           </div>
         ) : (

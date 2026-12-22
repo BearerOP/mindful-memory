@@ -18,20 +18,13 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/hooks/useDebounce';
 import { easeOut, markerSlide } from '@/lib/motion';
 
-const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: easeOut } },
-};
+/*
+ * How this page arrives. The window, its header, the heading, the search and the filters are the
+ * page itself: they fade in together, once, and nothing in them moves. The cards are what arrives
+ * later, with the data, so they are the only things that come in one after another
+ * (gridItemVariants: the first six, 30ms apart). The add button fades with the window.
+ */
+const pageEnter = { duration: 0.2, ease: easeOut } as const;
 
 const tabs = [
   { id: 'added', label: 'Recently added', short: 'Recent' },
@@ -104,10 +97,10 @@ export default function Brain() {
   return (
     <div className="min-h-screen bg-[#f5f0eb] p-4 md:p-8 flex items-center justify-center">
       <motion.div
-        className="relative p-[6px] bg-white/20 backdrop-blur-md rounded-[2.5rem] shadow-3xl border border-white/30 w-full max-w-7xl mx-auto overflow-hidden"
-        initial={{ opacity: 0, scale: 0.98 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.3, ease: easeOut }}
+        className="relative p-[6px] bg-white/20 backdrop-blur-md rounded-[2.5rem] shadow-glass border border-white/30 w-full max-w-7xl mx-auto overflow-hidden"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={pageEnter}
       >
         <div className="relative bg-white rounded-[2rem] overflow-hidden shadow-inner border border-border/50 flex flex-col min-h-[90vh]">
           <div className="h-12 border-b border-border/10 bg-sand/5 flex items-center px-6 gap-2 shrink-0">
@@ -129,24 +122,26 @@ export default function Brain() {
             <motion.header
               className="sticky top-0 left-0 right-0 z-40 px-6 py-4 bg-white/40 backdrop-blur-md border-b border-earth/5"
             >
-              <div className="flex items-center justify-between">
+              <div className="flex items-center justify-between gap-3">
                 <motion.div
-                  className="flex items-center gap-3 cursor-pointer"
+                  className="flex min-w-0 items-center gap-3 cursor-pointer"
                   whileHover={{ scale: 1.02 }}
                   onClick={() => window.scrollTo({ top: 0, behavior: 'smooth' })}
                 >
-                  <div className="w-10 h-10 rounded-xl bg-white/40 backdrop-blur-md flex items-center justify-center border border-[#957e5e]/20 shadow-sm overflow-hidden">
-                    <img src="/logo.svg" className="w-5 h-5" alt="Logo" />
+                  <div className="w-10 h-10 shrink-0 rounded-xl bg-white/40 backdrop-blur-md flex items-center justify-center border border-[#957e5e]/20 shadow-sm overflow-hidden">
+                    <img src="/logo.svg" width={20} height={20} className="w-5 h-5" alt="Logo" />
                   </div>
-                  {/* Empty until the name is known, so the header never shows one name and then another */}
+                  {/* Empty until the name is known, so the header never shows one name and then another.
+                      One line always: a long name is cut short, it does not push the logo or wrap the header */}
                   <span
-                    className={`font-serif text-[#4a3f35] text-lg font-medium tracking-tight transition-opacity duration-200 ${firstName || !isProfileLoading ? 'opacity-100' : 'opacity-0'}`}
+                    title={firstName ? `${firstName}'s Brain` : undefined}
+                    className={`min-w-0 truncate font-serif text-[#4a3f35] text-lg font-medium tracking-tight transition-opacity duration-200 ${firstName || !isProfileLoading ? 'opacity-100' : 'opacity-0'}`}
                   >
                     {firstName ? `${firstName}'s Brain` : 'Your Brain'}
                   </span>
                 </motion.div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex shrink-0 items-center gap-3">
                   <ShareBrainPopover />
                   <Button variant="ghost" size="icon" aria-label="Settings" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={() => navigate('/settings')}>
                     <Settings className="w-5 h-5" />
@@ -159,21 +154,13 @@ export default function Brain() {
             </motion.header>
 
             <section className="relative pt-16 pb-24 px-4 flex flex-col items-center justify-center text-center z-10">
-              <motion.div
-                className="relative z-10 max-w-3xl w-full"
-                variants={containerVariants}
-                initial="hidden"
-                animate="visible"
-              >
-                <motion.h1
-                  className="text-4xl md:text-6xl font-serif-premium text-[#4a3f35] mb-8 tracking-tight leading-[1.1]"
-                  variants={itemVariants}
-                >
+              <div className="relative z-10 max-w-3xl w-full">
+                <h1 className="text-4xl md:text-6xl font-serif-premium text-[#4a3f35] mb-8 tracking-tight leading-[1.1]">
                   Your digital mind, <br />
                   <span className="italic opacity-90 text-[#957e5e]">beautifully organized.</span>
-                </motion.h1>
+                </h1>
 
-                <motion.div ref={searchRef} className="w-full max-w-xl mx-auto mb-8" variants={itemVariants}>
+                <div ref={searchRef} className="w-full max-w-xl mx-auto mb-8">
                   <form onSubmit={handleSearch} className="group">
                     <div className="relative flex items-center">
                       <div className="absolute left-5 text-[#4a3f35] group-focus-within:text-[#957e5e] transition-colors z-10 pointer-events-none">
@@ -193,9 +180,9 @@ export default function Brain() {
                       </div>
                     </div>
                   </form>
-                </motion.div>
+                </div>
 
-                <motion.div variants={itemVariants} className="flex justify-center">
+                <div className="flex justify-center">
                   <FilterBar
                     selectedType={selectedType}
                     onTypeChange={setSelectedType}
@@ -203,16 +190,11 @@ export default function Brain() {
                     onTagsChange={setSelectedTags}
                     isHeroVariant
                   />
-                </motion.div>
-              </motion.div>
+                </div>
+              </div>
             </section>
 
-            <motion.main
-              className="relative z-20 bg-white/95 backdrop-blur-xl rounded-t-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]"
-              variants={containerVariants}
-              initial="hidden"
-              animate="visible"
-            >
+            <main className="relative z-20 bg-white/95 backdrop-blur-xl rounded-t-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]">
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-6" role="tablist" aria-label="Which resources to show">
@@ -222,11 +204,19 @@ export default function Brain() {
                         role="tab"
                         aria-selected={activeTab === tab.id}
                         onClick={() => setActiveTab(tab.id)}
-                        className={`relative pb-2 text-sm uppercase tracking-wider transition-colors duration-200 ${activeTab === tab.id ? 'text-[#4a3f35] font-bold' : 'text-[#4a3f35]/30 hover:text-[#4a3f35] font-medium'}`}
+                        className={`relative grid pb-2 text-sm uppercase tracking-wider transition-colors duration-200 ${activeTab === tab.id ? 'text-[#4a3f35] font-bold' : 'text-[#4a3f35]/30 hover:text-[#4a3f35] font-medium'}`}
                       >
+                        {/* The selected tab is bold, and bold is wider. An unseen bold copy holds that width
+                            for both, so choosing a tab does not nudge its neighbour */}
+                        <span aria-hidden className="invisible col-start-1 row-start-1 font-bold">
+                          <span className="sm:hidden">{tab.short}</span>
+                          <span className="hidden sm:inline">{tab.label}</span>
+                        </span>
                         {/* Both full labels do not fit beside the view buttons on a phone */}
-                        <span className="sm:hidden">{tab.short}</span>
-                        <span className="hidden sm:inline">{tab.label}</span>
+                        <span className="col-start-1 row-start-1">
+                          <span className="sm:hidden">{tab.short}</span>
+                          <span className="hidden sm:inline">{tab.label}</span>
+                        </span>
                         {/* The underline lives in the selected tab and takes its width; only its place is animated */}
                         {activeTab === tab.id && (
                           <motion.span
@@ -289,7 +279,7 @@ export default function Brain() {
                   />
                 </div>
               </div>
-            </motion.main>
+            </main>
           </div>
         </div>
       </motion.div >
@@ -297,9 +287,9 @@ export default function Brain() {
       {/* Kept inside the window frame at every width: the frame stops growing at 80rem */}
       <motion.div
         className="fixed bottom-10 right-10 md:bottom-16 md:right-[max(4rem,calc((100vw-80rem)/2+2rem))] z-50"
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.2, ease: easeOut, delay: 0.15 }}
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={pageEnter}
       >
         <Button
           size="lg"

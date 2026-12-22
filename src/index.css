@@ -7,6 +7,23 @@
   src: url('/fonts/HouseOfMontagueDEMO.otf') format('opentype');
   font-weight: normal;
   font-style: normal;
+  /* Headings are readable at once in the stand-in below, not blank until this file arrives */
+  font-display: swap;
+}
+
+/*
+ * Georgia, given the display face's measures, so a heading sits on the same line and wraps at the
+ * same word before and after the real face arrives. The face is 770 up, 250 down and 90 between
+ * lines on a 1000 unit em, and sets about 3.3% wider than Georgia (measured over the site's own
+ * headings); the three overrides are those measures divided by that width.
+ */
+@font-face {
+  font-family: 'HouseOfMontague Fallback';
+  src: local('Georgia');
+  size-adjust: 103.3%;
+  ascent-override: 74.5%;
+  descent-override: 24.2%;
+  line-gap-override: 8.7%;
 }
 
 /* Second Brain - Earthy Beige System */
@@ -181,7 +198,7 @@
   }
 
   .font-serif-premium {
-    font-family: 'HouseOfMontagueDEMO', Georgia, serif;
+    font-family: 'HouseOfMontagueDEMO', 'HouseOfMontague Fallback', Georgia, serif;
   }
 
   .rounded-t-3xl {

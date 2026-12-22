@@ -359,12 +359,14 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className={`bg-[#fcfaf8] border-border/50 shadow-2xl rounded-[2rem] p-0 overflow-hidden [transition:max-width_300ms_cubic-bezier(0.77,0,0.175,1)] ${step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-md'
+        className={`bg-[#fcfaf8] border-border/50 shadow-2xl rounded-[2rem] p-0 overflow-hidden [transition:max-width_280ms_cubic-bezier(0.23,1,0.32,1)] motion-reduce:[transition:none] ${step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-md'
           }`}
       >
         <div className="overflow-y-auto max-h-[90vh]">
           <DialogHeader className="p-8 pb-4">
-            <div className="flex items-center gap-3">
+            {/* One height in every step: the row is as tall as the back button whether or not it is there,
+                and the title stays on one line, so the form below does not drop when the step changes */}
+            <div className="flex min-h-10 items-center gap-3">
               {step === 'review' && (
                 <Button
                   variant="ghost"
@@ -375,11 +377,11 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                   <ArrowLeft className="w-4 h-4" />
                 </Button>
               )}
-              <DialogTitle className="text-2xl font-serif text-foreground flex-1">
+              <DialogTitle className="min-w-0 flex-1 whitespace-nowrap text-xl font-serif text-foreground sm:text-2xl">
                 {isEditing ? 'Edit resource' : (step === 'input' ? 'Capture new resource' : 'Review & confirm')}
               </DialogTitle>
               {step === 'review' && (
-                <span className="text-xs bg-earth/10 text-earth-dark px-3 py-1 rounded-full font-medium">
+                <span className="shrink-0 whitespace-nowrap text-xs bg-earth/10 text-earth-dark px-3 py-1 rounded-full font-medium">
                   AI extracted
                 </span>
               )}

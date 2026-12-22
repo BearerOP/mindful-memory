@@ -127,22 +127,26 @@ export default function Settings() {
                     </p>
                   </div>
                   <Switch
-                    checked={share.isShared}
+                    // While the answer loads the switch shows what it was last time, so it does not flick on
+                    checked={share.isLoading ? share.expectShared : share.isShared}
                     disabled={share.isLoading || share.isSaving}
                     onCheckedChange={changeSharing}
                     aria-label="Public Brain"
                   />
                 </div>
-                {share.url && (
-                  <a
-                    href={share.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block text-sm text-primary hover:underline break-all"
-                  >
-                    {share.url}
-                  </a>
-                )}
+                {/* This line is always here: blank while the answer loads, then the link or the word that
+                    there is none. The cards below never move when sharing loads or is switched. */}
+                <p className="text-sm text-muted-foreground">
+                  {share.isLoading ? (
+                    '\u00a0'
+                  ) : share.url ? (
+                    <a href={share.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:underline break-all">
+                      {share.url}
+                    </a>
+                  ) : (
+                    'Private: only you can see your brain.'
+                  )}
+                </p>
               </CardContent>
             </Card>
           </motion.div>

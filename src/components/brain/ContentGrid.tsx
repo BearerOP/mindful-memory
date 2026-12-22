@@ -26,6 +26,7 @@ import { useContent } from '@/hooks/useContent';
 import { Content } from '@/lib/api';
 import { SortableContentCard } from './SortableContentCard';
 import { contentLayoutClass, ViewMode } from './layout';
+import { readLastCount, saveLastCount } from '@/lib/lastCount';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -88,6 +89,14 @@ export function ContentGrid({
       setItems(remoteContent);
     }
   }, [remoteContent]);
+
+  // The next visit shows this many placeholders while it loads, not a fixed six.
+  // Only the whole library counts: a search or a filter is never what a visit opens on.
+  const showsEverything = !searchQuery && !selectedType && selectedTags.length === 0 && activeTab === 'added';
+  useEffect(() => {
+    if (!isLoading && remoteContent && showsEverything) saveLastCount('brain', remoteContent.length);
+  }, [isLoading, remoteContent, showsEverything]);
+  const [placeholders] = useState(() => readLastCount('brain'));
 
   const sensors = useSensors(
     // A mouse drag starts once the card has moved a little, so a plain click still opens its link
@@ -183,7 +192,7 @@ export function ContentGrid({
   if (isLoading) {
     return (
       <div className={contentLayoutClass[viewMode]}>
-        {Array.from({ length: 6 }).map((_, i) => (
+        {Array.from({ length: placeholders }).map((_, i) => (
           <ContentCardSkeleton key={i} index={i} viewMode={viewMode} />
         ))}
       </div>
