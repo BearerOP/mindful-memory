@@ -7,6 +7,8 @@ import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
 import { useProfile } from '@/hooks/useProfile';
+import { NothingToShareError, useBrainShare } from '@/hooks/useBrainShare';
+import { sileo } from 'sileo';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -25,8 +27,21 @@ const itemVariants = {
 
 export default function Settings() {
   const { profile } = useProfile();
+  const share = useBrainShare();
 
   const signInMethods = [profile?.hasPassword && 'Password', profile?.hasGoogle && 'Google'].filter(Boolean).join(' and ');
+
+  const changeSharing = async (on: boolean) => {
+    try {
+      await share.setShared(on);
+    } catch (error) {
+      if (error instanceof NothingToShareError) {
+        sileo.error({ title: 'Nothing to share yet', description: 'Save a link first, then share your brain.' });
+      } else {
+        sileo.error({ title: 'Sharing failed', description: error instanceof Error ? error.message : 'Please try again.' });
+      }
+    }
+  };
 
   return (
     <motion.div
@@ -111,8 +126,23 @@ export default function Settings() {
                       Allow others to view your collection via share link
                     </p>
                   </div>
-                  <Switch />
+                  <Switch
+                    checked={share.isShared}
+                    disabled={share.isLoading || share.isSaving}
+                    onCheckedChange={changeSharing}
+                    aria-label="Public Brain"
+                  />
                 </div>
+                {share.url && (
+                  <a
+                    href={share.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="block text-sm text-primary hover:underline break-all"
+                  >
+                    {share.url}
+                  </a>
+                )}
               </CardContent>
             </Card>
           </motion.div>
