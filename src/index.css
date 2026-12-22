@@ -254,6 +254,18 @@
     }
   }
 
+  /* People who ask for less motion keep fades and colour changes, and lose movement and loops */
+  @media (prefers-reduced-motion: reduce) {
+    .float,
+    .bg-vibrant-hero {
+      animation: none;
+    }
+
+    .hover-lift:hover {
+      translate: none;
+    }
+  }
+
   /* Blur-in animation for images */
   .blur-in {
     animation: blur-in 0.4s ease-out forwards;

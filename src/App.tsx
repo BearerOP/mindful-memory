@@ -2,6 +2,7 @@ import { Toaster } from "sileo";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { GuestRoute } from "@/components/GuestRoute";
@@ -24,6 +25,8 @@ const queryClient = new QueryClient({
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    {/* With "user", people who ask for reduced motion get fades without movement */}
+    <MotionConfig reducedMotion="user">
     <AuthProvider>
       <TooltipProvider>
         <Toaster position="bottom-left"/>
@@ -62,6 +65,7 @@ const App = () => (
         </BrowserRouter>
       </TooltipProvider>
     </AuthProvider>
+    </MotionConfig>
   </QueryClientProvider>
 );
 
