@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom';
 import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -239,22 +240,29 @@ export function ContentGrid({
           </SortableContext>
         </div>
 
-        <DragOverlay dropAnimation={{
-          sideEffects: defaultDropAnimationSideEffects({
-            styles: {
-              active: {
-                opacity: '0.5',
+        {/* Drawn at the end of the page, not here. The lifted card is placed by the window's own
+            coordinates, and this list sits inside a panel that blurs what is behind it, which measures such
+            things from its own corner: the card was drawn as far from the pointer as the panel is
+            from the top of the window, and was dropped where it was drawn. */}
+        {createPortal(
+          <DragOverlay dropAnimation={{
+            sideEffects: defaultDropAnimationSideEffects({
+              styles: {
+                active: {
+                  opacity: '0.5',
+                },
               },
-            },
-          }),
-        }}>
-          {activeItem ? (
-            // The overlay takes the size of the card it stands in for
-            <div className="h-full pointer-events-none">
-              <ContentCard content={activeItem} index={0} viewMode={viewMode} />
-            </div>
-          ) : null}
-        </DragOverlay>
+            }),
+          }}>
+            {activeItem ? (
+              // The overlay takes the size of the card it stands in for
+              <div className="h-full pointer-events-none">
+                <ContentCard content={activeItem} index={0} viewMode={viewMode} />
+              </div>
+            ) : null}
+          </DragOverlay>,
+          document.body,
+        )}
       </DndContext>
 
       <AlertDialog open={!!idToDelete} onOpenChange={(open) => !open && setIdToDelete(null)}>
