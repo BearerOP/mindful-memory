@@ -17,6 +17,14 @@ import { lazy, Suspense } from "react";
 
 // Development only: left out of a production build altogether
 const PrototypeStage = import.meta.env.DEV ? lazy(() => import("./pages/PrototypeStage")) : null;
+const prototypes = import.meta.env.DEV
+  ? ([
+      ["cards", lazy(() => import("./pages/PrototypeCards"))],
+      ["share", lazy(() => import("./pages/PrototypeShare"))],
+      ["shared", lazy(() => import("./pages/PrototypeShared"))],
+      ["capture", lazy(() => import("./pages/PrototypeCapture"))],
+    ] as const)
+  : null;
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -76,6 +84,17 @@ const App = () => (
                 }
               />
             )}
+            {prototypes && prototypes.map(([name, Page]) => (
+              <Route
+                key={name}
+                path={`/prototype/${name}`}
+                element={
+                  <Suspense fallback={null}>
+                    <Page />
+                  </Suspense>
+                }
+              />
+            ))}
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
             <Route path="*" element={<NotFound />} />
           </Routes>

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#ffffff"/>
+  <g fill="#cfe3c8"><circle cx="70" cy="60" r="150"/><circle cx="1130" cy="560" r="170"/></g>
+  <g fill="#a9cba0"><circle cx="120" cy="20" r="80"/><circle cx="1090" cy="600" r="90"/></g>
+  <g fill="#f0cf6b"><circle cx="64" cy="74" r="34"/><circle cx="1124" cy="552" r="38"/></g>
+  <text x="600" y="292" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="62" font-weight="500" fill="#161616">Mira Okafor</text>
+  <text x="600" y="352" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="34" fill="#3b3b3b">Design engineer · Lagos</text>
+  <text x="600" y="402" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="24" fill="#6b6b6b">mira.studio</text>
+  <text x="40" y="596" font-family="Helvetica, Arial, sans-serif" font-size="18" fill="#161616">@mira_makes</text>
+</svg>

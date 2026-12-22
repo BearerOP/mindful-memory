@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#050505"/>
+  <path d="M0 84h1200M0 546h1200" stroke="#1c1c1c" stroke-width="2"/>
+  <path d="M52 62 76 22l24 40z" fill="#fff"/>
+  <text x="124" y="40" font-family="Menlo, Monaco, monospace" font-size="19" fill="#fff">HANDBOOK</text>
+  <text x="124" y="66" font-family="Menlo, Monaco, monospace" font-size="17" fill="#9a9a9a">THE OPEN MOTION REFERENCE</text>
+  <text x="52" y="318" font-family="Helvetica, Arial, sans-serif" font-size="88" font-weight="500" fill="#fff">motion-handbook</text>
+  <text x="54" y="378" font-family="Menlo, Monaco, monospace" font-size="30" fill="#8d8d8d">easing, springs and timing for the web</text>
+  <text x="52" y="596" font-family="Menlo, Monaco, monospace" font-size="19" fill="#8d8d8d">kestrel-labs/motion-handbook</text>
+  <text x="1148" y="596" text-anchor="end" font-family="Menlo, Monaco, monospace" font-size="19" fill="#8d8d8d">4.2k stars · MIT</text>
+</svg>
