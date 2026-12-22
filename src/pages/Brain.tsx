@@ -8,10 +8,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
 
 import { ContentGrid } from '@/components/brain/ContentGrid';
-import { AddResourceModal } from '@/components/brain/AddResourceModal';
+import { CapturePanel } from '@/components/brain/CapturePanel';
 import { FilterBar } from '@/components/brain/FilterBar';
 import { ShareBrainPopover } from '@/components/brain/ShareBrainPopover';
 import type { ViewMode } from '@/components/brain/layout';
+import type { Content } from '@/lib/api';
 import { useProfile } from '@/hooks/useProfile';
 import { sileo } from 'sileo';
 import { useQueryClient } from '@tanstack/react-query';
@@ -43,7 +44,7 @@ export default function Brain() {
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
-  const [editContent, setEditContent] = useState<any | null>(null);
+  const [editContent, setEditContent] = useState<Content | null>(null);
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
@@ -284,31 +285,16 @@ export default function Brain() {
         </div>
       </motion.div >
 
-      {/* Kept inside the window frame at every width: the frame stops growing at 80rem */}
-      <motion.div
-        className="fixed bottom-10 right-10 md:bottom-16 md:right-[max(4rem,calc((100vw-80rem)/2+2rem))] z-50"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        transition={pageEnter}
-      >
-        <Button
-          size="lg"
-          aria-label="Add a resource"
-          className="w-14 h-14 rounded-full bg-earth-dark hover:bg-earth shadow-glow hover:scale-105 active:scale-[0.97] transition-transform duration-150 ease-out text-white"
-          onClick={() => setIsAddModalOpen(true)}
-        >
-          <Plus className="w-6 h-6" />
-        </Button>
-      </motion.div>
-
-      <AddResourceModal
+      {/* The + button and the panel it grows into, for a new save and for changing one. Its place keeps
+          it inside the window frame at every width: the frame stops growing at 80rem */}
+      <CapturePanel
         open={isAddModalOpen}
         onOpenChange={(open) => {
           setIsAddModalOpen(open);
           if (!open) setEditContent(null);
         }}
-        onSuccess={handleAddSuccess}
-        initialContent={editContent}
+        editing={editContent}
+        onSaved={handleAddSuccess}
       />
     </div >
   );

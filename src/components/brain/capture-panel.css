@@ -1,0 +1,156 @@
+/* The capture panel (CapturePanel): saving a link, and editing a save. Closed, it is the round +
+   button in the page's corner. Open, it is the panel. One element, growing from that corner. */
+
+.cp-scrim { position: fixed; inset: 0; z-index: 48; background: rgba(60, 46, 32, 0.22); opacity: 0; pointer-events: none; transition: opacity 220ms ease-out; }
+.cp-scrim[data-open] { opacity: 1; pointer-events: auto; }
+
+/* Closed, this is the round button in the page's corner. Open, it is the panel. One element, growing from that corner. */
+.cp-shell {
+  --cp-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --cp-w: 392px;
+  --cp-ink: #4a3f35;
+  --cp-earth: #957e5e;
+  position: fixed;
+  z-index: 49;
+  right: 2.5rem;
+  bottom: 2.5rem;
+  width: 56px;
+  height: 56px;
+  max-height: calc(100dvh - 5rem);
+  overflow: hidden;
+  border-radius: 28px;
+  background: #705c43;
+  box-shadow: 0 0 40px -10px rgba(149, 126, 94, 0.4);
+  color: var(--cp-ink);
+  font-size: 14px;
+  line-height: 1.4;
+  transition: width 260ms var(--cp-ease), height 260ms var(--cp-ease), right 260ms var(--cp-ease), bottom 260ms var(--cp-ease), border-radius 260ms var(--cp-ease), background-color 180ms ease-out, box-shadow 260ms ease-out, scale 150ms ease-out;
+}
+@media (min-width: 768px) { .cp-shell { bottom: 4rem; right: max(4rem, calc((100vw - 80rem) / 2 + 2rem)); } }
+/* The button comes in with the page, as a fade */
+.cp-shell { animation: cp-enter 200ms ease-out; }
+@keyframes cp-enter { from { opacity: 0; } }
+.cp-shell[data-open] { width: var(--cp-w); border-radius: 26px; background: #fcfaf8; box-shadow: 0 30px 70px -20px rgba(60, 45, 30, 0.45), 0 0 0 1px rgba(149, 126, 94, 0.2); }
+/* Once it has arrived the content sets the height, so a later step resizes the same panel */
+.cp-shell[data-phase='open'] { display: flex; flex-direction: column; height: auto; }
+@media (hover: hover) { .cp-shell:not([data-open]):hover { scale: 1.05; } }
+.cp-shell:not([data-open]):active { scale: 0.97; }
+
+/* The content is laid out once at the panel's full width and held to its bottom-right corner, where the
+   button is: the panel grows over it and it fades in just behind, never stretched */
+.cp-body { position: absolute; right: 0; bottom: 0; width: var(--cp-w); opacity: 0; transition: opacity 110ms ease-out; }
+.cp-shell[data-open] .cp-body { opacity: 1; transition: opacity 200ms ease-out 90ms; }
+.cp-shell[data-phase='open'] .cp-body { position: static; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+
+.cp-fab { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: rgba(74, 63, 53, 0); color: #fff; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: right 260ms var(--cp-ease), bottom 260ms var(--cp-ease), width 260ms var(--cp-ease), height 260ms var(--cp-ease), background-color 180ms ease-out, color 180ms ease-out; }
+.cp-fab svg { width: 24px; height: 24px; transition: rotate 260ms var(--cp-ease), scale 260ms var(--cp-ease); }
+.cp-fab:focus-visible { box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.75); }
+.cp-shell[data-open] .cp-fab { right: 12px; bottom: 12px; width: 44px; height: 44px; background: rgba(74, 63, 53, 0.07); color: var(--cp-ink); }
+.cp-shell[data-open] .cp-fab svg { rotate: 45deg; scale: 0.88; }
+.cp-shell[data-open] .cp-fab:focus-visible { box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.45); }
+@media (hover: hover) { .cp-shell[data-open] .cp-fab:hover { background: rgba(74, 63, 53, 0.13); } }
+
+.cp-pad { display: grid; grid-template-columns: minmax(0, 1fr); padding: 18px 18px 12px; }
+.cp-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; height: 30px; margin-bottom: 14px; }
+.cp-title { margin: 0; font-family: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif; font-size: 19px; font-weight: 500; line-height: 1.25; white-space: nowrap; }
+.cp-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+
+.cp-reveal { display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: 0fr; transition: grid-template-rows 250ms var(--cp-ease); }
+.cp-reveal[data-open] { grid-template-rows: 1fr; }
+/* A step only slides open inside a panel that has arrived. When the panel opens straight at its review
+   step (to edit a save) the step is simply there, and the panel grows to its real size */
+.cp-shell:not([data-phase='open']) .cp-reveal { transition: none; }
+/* The padding is room for focus rings inside the clip; the margin takes it back */
+.cp-reveal__in { min-height: 0; margin: -4px; padding: 4px; overflow: hidden; opacity: 0; visibility: hidden; transition: opacity 130ms ease-out, visibility 0s 250ms; }
+.cp-reveal:not([data-open]) > .cp-reveal__in { padding-block: 0; margin-block: 0; }
+.cp-reveal[data-open] > .cp-reveal__in { opacity: 1; visibility: visible; transition: opacity 200ms ease-out 70ms, visibility 0s; }
+.cp-more + .cp-reveal .cp-stack { padding-top: 10px; }
+
+.cp-link { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid rgba(149, 126, 94, 0.3); border-radius: 14px; background: #fff; transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
+.cp-link:focus-within { border-color: rgba(149, 126, 94, 0.75); box-shadow: 0 0 0 4px rgba(149, 126, 94, 0.14); }
+.cp-link svg { flex-shrink: 0; width: 18px; height: 18px; color: rgba(74, 63, 53, 0.5); }
+.cp-link__input, .cp-line__input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; outline: 0; background: none; font: inherit; font-size: 15px; color: var(--cp-ink); }
+.cp-link__input::placeholder, .cp-line__input::placeholder { color: rgba(74, 63, 53, 0.42); }
+
+.cp-more { justify-self: start; display: inline-flex; align-items: center; gap: 6px; height: 28px; margin-left: -4px; padding: 0 8px 0 4px; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 13px; font-weight: 500; color: rgba(74, 63, 53, 0.66); cursor: pointer; outline: none; transition: color 150ms ease-out; }
+.cp-more svg { width: 15px; height: 15px; transition: rotate 250ms var(--cp-ease); }
+.cp-more[aria-expanded='true'] svg { rotate: 180deg; }
+.cp-more:focus-visible { box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.3); }
+@media (hover: hover) { .cp-more:hover { color: var(--cp-ink); } }
+
+.cp-f { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; font-size: 12.5px; font-weight: 600; color: rgba(74, 63, 53, 0.82); }
+.cp-f > span i { font-style: normal; font-weight: 400; color: rgba(74, 63, 53, 0.5); }
+.cp-f input, .cp-f textarea, .cp-f select { width: 100%; min-width: 0; padding: 9px 11px; border: 1px solid rgba(149, 126, 94, 0.28); border-radius: 11px; background: #fff; font: inherit; font-size: 14px; font-weight: 400; color: var(--cp-ink); outline: none; resize: none; transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
+.cp-f select { height: 40px; padding: 0 8px; text-transform: capitalize; }
+.cp-f input:focus-visible, .cp-f textarea:focus-visible, .cp-f select:focus-visible, .cp-tags:focus-within { border-color: rgba(149, 126, 94, 0.75); box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.14); }
+.cp-f input::placeholder, .cp-f textarea::placeholder, .cp-tags__input::placeholder { color: rgba(74, 63, 53, 0.42); }
+.cp-f2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 10px; }
+.cp-point { display: flex; gap: 6px; }
+.cp-point button { display: grid; place-items: center; flex-shrink: 0; width: 38px; border: 0; border-radius: 10px; background: none; color: rgba(74, 63, 53, 0.55); cursor: pointer; }
+.cp-point button svg { width: 15px; height: 15px; }
+
+.cp-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 40px; padding: 6px; border: 1px solid rgba(149, 126, 94, 0.28); border-radius: 11px; background: #fff; font-weight: 400; transition: border-color 150ms ease-out, box-shadow 150ms ease-out; }
+.cp-tag { display: inline-flex; align-items: center; gap: 2px; flex-shrink: 0; height: 26px; padding: 0 3px 0 10px; border-radius: 13px; background: rgba(149, 126, 94, 0.15); color: #6a573d; font-size: 12.5px; font-weight: 500; white-space: nowrap; }
+.cp-tag button { display: grid; place-items: center; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: none; color: inherit; opacity: 0.6; cursor: pointer; outline: none; transition: opacity 150ms ease-out, background-color 150ms ease-out; }
+.cp-tag button svg { width: 12px; height: 12px; }
+.cp-tag button:focus-visible { opacity: 1; box-shadow: 0 0 0 2px rgba(149, 126, 94, 0.6); }
+@media (hover: hover) { .cp-tag button:hover { opacity: 1; background: rgba(40, 30, 20, 0.1); } }
+.cp-tags .cp-tags__input { flex: 1; width: auto; min-width: 84px; height: 26px; padding: 0 4px; border: 0; border-radius: 0; outline: 0; background: none; box-shadow: none; font: inherit; font-size: 13.5px; color: var(--cp-ink); }
+
+.cp-kind { display: flex; gap: 2px; padding: 3px; border-radius: 10px; background: rgba(149, 126, 94, 0.11); font-size: 12.5px; font-weight: 500; }
+.cp-kind__item { display: inline-flex; align-items: center; gap: 5px; height: 24px; padding: 0 9px; border-radius: 7px; color: rgba(74, 63, 53, 0.48); white-space: nowrap; }
+.cp-kind__item svg { width: 13px; height: 13px; }
+.cp-kind__item[data-on] { background: #fff; color: var(--cp-ink); box-shadow: 0 1px 2px rgba(40, 30, 20, 0.12); }
+.cp-kind__item small { margin-right: -4px; padding: 1px 6px; border-radius: 6px; background: rgba(149, 126, 94, 0.17); font-size: 10px; font-weight: 600; color: #7a6648; }
+.cp-ai { display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0; height: 22px; padding: 0 9px 0 7px; border-radius: 11px; background: rgba(149, 126, 94, 0.14); color: #6a573d; font-size: 11.5px; font-weight: 600; white-space: nowrap; }
+.cp-ai svg { width: 12px; height: 12px; }
+
+.cp-preview { display: flex; gap: 12px; }
+.cp-preview__thumb { position: relative; display: grid; place-items: center; flex-shrink: 0; width: 82px; height: 82px; overflow: hidden; border-radius: 12px; background: #efe9df; box-shadow: inset 0 0 0 1px rgba(40, 30, 20, 0.07); color: rgba(149, 126, 94, 0.6); }
+.cp-preview__thumb img, .cp-frame img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; animation: cp-arrive 320ms ease-out both; }
+.cp-preview__thumb .shimmer { position: absolute; inset: 0; }
+.cp-preview__thumb svg { width: 20px; height: 20px; }
+@keyframes cp-arrive { from { opacity: 0; filter: blur(8px); scale: 1.04; } }
+@keyframes cp-fade { from { opacity: 0; } }
+.cp-preview__words { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; flex: 1; min-width: 0; }
+.cp-preview__title, .cp-words__title { display: block; width: calc(100% + 6px); height: 50px; margin: 0 0 0 -6px; padding: 2px 5px; overflow: hidden; border: 1px solid transparent; border-radius: 8px; background: none; outline: none; resize: none; font-family: 'Avenir Next', 'Outfit', 'Urbanist', 'Century Gothic', Inter, system-ui, sans-serif; font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -0.01em; color: #1f1b18; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.cp-preview__title:focus-visible, .cp-words__title:focus-visible { border-color: rgba(149, 126, 94, 0.6); background: #fff; }
+.cp-words__title::placeholder { color: rgba(31, 27, 24, 0.34); }
+@media (hover: hover) { .cp-preview__title:hover, .cp-words__title:hover { border-color: rgba(149, 126, 94, 0.3); } }
+.cp-preview__bars { display: grid; align-content: center; gap: 9px; }
+.cp-preview__bars span { height: 11px; border-radius: 4px; }
+.cp-preview__bars span + span { width: 58%; }
+.cp-preview__site { display: flex; align-items: center; gap: 8px; height: 22px; margin: 0; font-size: 13px; color: rgba(74, 63, 53, 0.62); }
+.cp-preview__site > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.cp-actions { display: flex; gap: 8px; height: 44px; margin-top: 14px; padding-right: 52px; }
+.cp-btn { display: inline-flex; align-items: center; justify-content: center; gap: 7px; flex-shrink: 0; height: 44px; padding: 0 16px; border: 1px solid rgba(149, 126, 94, 0.32); border-radius: 14px; background: #fff; font: inherit; font-size: 14px; font-weight: 600; color: var(--cp-ink); white-space: nowrap; cursor: pointer; outline: none; transition: background-color 150ms ease-out, border-color 150ms ease-out, color 150ms ease-out, opacity 150ms ease-out, scale 120ms ease-out; }
+.cp-btn svg { width: 16px; height: 16px; }
+.cp-btn:active { scale: 0.97; }
+.cp-btn:disabled { opacity: 0.5; cursor: default; }
+.cp-btn:focus-visible { box-shadow: 0 0 0 3px rgba(149, 126, 94, 0.35); }
+.cp-btn--primary { flex: 1; border-color: var(--cp-earth); background: var(--cp-earth); color: #fff; }
+.cp-spin { animation: cp-spin 700ms linear infinite; }
+@keyframes cp-spin { to { rotate: 360deg; } }
+@media (hover: hover) {
+  .cp-btn:not(:disabled):hover { border-color: rgba(149, 126, 94, 0.6); background: #faf6f0; }
+  .cp-btn--primary:not(:disabled):hover { border-color: #4a3f35; background: #4a3f35; }
+}
+
+/* Phones: a sheet from the bottom edge. It still starts at the button, sits on the keyboard, and ends clear of the home indicator */
+@media (max-width: 639px) {
+  .cp-shell { --cp-w: 100vw; }
+  .cp-shell[data-open] { right: 0; bottom: var(--cp-kb, 0px); max-height: calc(100dvh - 24px - var(--cp-kb, 0px)); border-radius: 24px 24px 0 0; }
+  .cp-pad { padding-bottom: calc(12px + env(safe-area-inset-bottom)); }
+  .cp-shell[data-open] .cp-fab { bottom: calc(12px + env(safe-area-inset-bottom)); }
+  /* 16px, or iOS zooms the page when a field takes focus */
+  .cp-link__input, .cp-f input, .cp-f textarea, .cp-f select, .cp-tags .cp-tags__input { font-size: 16px; }
+}
+
+/* Reduced motion: no growing and no travelling. The panel is simply there, and fades in */
+@media (prefers-reduced-motion: reduce) {
+  .cp-shell, .cp-fab, .cp-fab svg, .cp-reveal, .cp-more svg { transition: none; }
+  .cp-shell[data-open] { animation: cp-fade 180ms ease-out; }
+  .cp-shell:not([data-open]):hover, .cp-shell:not([data-open]):active, .cp-btn:active { scale: none; }
+  .cp-preview__thumb img { animation-name: cp-fade; }
+}

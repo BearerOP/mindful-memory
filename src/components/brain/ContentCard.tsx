@@ -124,6 +124,8 @@ export function ContentCard({
       style={{ borderRadius: shape.card, ...cardShapeVars(shape) }}
       className="cc-card"
       data-view={viewMode}
+      // So the capture panel can give focus back to this card's Edit button after an edit
+      data-content={content.contentId}
       // iOS only shows :active on an element that listens for touches
       onTouchStart={noop}
     >
