@@ -1,30 +1,21 @@
 import { motion, Variants } from 'framer-motion';
-import { Brain } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
+import { BrainDemo } from '@/components/demos/BrainDemo';
+import { easeOut } from '@/lib/motion';
 
-const containerVariants: Variants = {
+/**
+ * The page opens as one move with the title leading: the title rises first, the line and the button follow
+ * close behind (80ms and 140ms), and the picture last (220ms). The label above the title and the top bar
+ * only fade: they are chrome, and chrome that travels competes with the title.
+ */
+const rise = (delay: number, distance = 12): Variants => ({
+  hidden: { opacity: 0, y: distance },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: easeOut, delay } },
+});
+const fade: Variants = {
   hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.15,
-      delayChildren: 0.2,
-    },
-  },
-};
-
-const itemVariants: Variants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      type: 'spring' as const,
-      stiffness: 100,
-      damping: 12,
-    },
-  },
+  visible: { opacity: 1, transition: { duration: 0.4, ease: 'easeOut' } },
 };
 
 export function Hero() {
@@ -34,12 +25,12 @@ export function Hero() {
     <div className="relative min-h-screen flex flex-col bg-background selection:bg-earth/20 font-sans">
       <motion.header
         className="w-full max-w-7xl mx-auto py-6 px-8 flex items-center justify-between z-20"
-        initial={{ opacity: 0, y: -20 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        variants={fade}
+        initial="hidden"
+        animate="visible"
       >
         <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate('/')}>
-          <img src="/logo.svg" className="w-8 h-8" alt="Logo" />
+          <img src="/logo.svg" width={32} height={32} className="w-8 h-8" alt="Logo" />
           <span className="font-semibold text-xl text-foreground tracking-tight">Second Brain</span>
         </div>
 
@@ -50,12 +41,12 @@ export function Hero() {
         </nav>
 
         <div className="flex items-center gap-4">
-          <a href="/login" className="text-sm font-medium text-foreground/80 hover:text-foreground transition-colors hidden sm:block">
+          <Link to="/login" className="text-sm font-medium text-foreground/80 hover:text-foreground transition-colors hidden sm:block">
             Sign In
-          </a>
+          </Link>
           <Button
             className="rounded-full px-6 bg-earth hover:bg-earth-dark text-white font-medium"
-            onClick={() => navigate('/login')}
+            onClick={() => navigate('/signup')}
           >
             Get Started
           </Button>
@@ -63,20 +54,19 @@ export function Hero() {
       </motion.header>
 
       <motion.section
-        className="flex-1 flex flex-col items-center justify-center px-4 pt-20 pb-32 z-10"
-        variants={containerVariants}
+        className="flex-1 flex flex-col items-center justify-center px-4 pt-20 z-10"
         initial="hidden"
         animate="visible"
       >
         <div className="max-w-4xl mx-auto text-center w-full">
-          <motion.div variants={itemVariants} className="mb-8 flex justify-center">
+          <motion.div variants={fade} className="mb-8 flex justify-center">
             <div className="bg-sand/50 border border-border rounded-full px-4 py-1.5 text-xs font-medium text-earth-dark uppercase tracking-widest">
               A NEW WAY TO MANAGE KNOWLEDGE
             </div>
           </motion.div>
 
           <motion.h1
-            variants={itemVariants}
+            variants={rise(0)}
             className="text-5xl md:text-7xl lg:text-[5.5rem] font-serif text-foreground leading-[1.1] mb-8"
           >
             Your digital mind,<br />
@@ -84,44 +74,27 @@ export function Hero() {
           </motion.h1>
 
           <motion.p
-            variants={itemVariants}
+            variants={rise(0.08, 10)}
             className="text-lg md:text-xl text-muted-foreground mb-10 max-w-2xl mx-auto font-light leading-relaxed"
           >
             The modern space to secure ideas, save resources, and build your personal knowledge base without the clutter.
           </motion.p>
 
-          <motion.div variants={itemVariants} className="flex flex-col sm:flex-row gap-4 justify-center mb-24">
+          <motion.div variants={rise(0.14, 10)} className="flex flex-col sm:flex-row gap-4 justify-center mb-20">
             <Button
-              className="rounded-full bg-earth hover:bg-earth-dark text-white px-10 py-7 text-lg font-medium shadow-glow transition-all hover:scale-105 active:scale-95"
-              onClick={() => navigate('/login')}
+              className="rounded-full bg-earth hover:bg-earth-dark text-white px-10 py-7 text-lg font-medium shadow-glow transition-[background-color,transform] duration-200 active:scale-[0.97]"
+              onClick={() => navigate('/signup')}
             >
               Start Your Brain for Free
             </Button>
           </motion.div>
 
-          <motion.div
-            variants={itemVariants}
-            className="relative max-w-5xl mx-auto"
-          >
-            <div className="relative p-[6px] bg-white/20 backdrop-blur-md rounded-[2.2rem] shadow-3xl border border-white/30 group">
-              <div className="aspect-[16/10] w-full bg-white rounded-3xl overflow-hidden relative border border-border/50">
-                <div className="h-10 border-b border-border/50 bg-sand/20 flex items-center px-4 gap-2">
-                  <div className="w-2.5 h-2.5 rounded-full bg-red-400/80"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-yellow-400/80"></div>
-                  <div className="w-2.5 h-2.5 rounded-full bg-green-400/80"></div>
-                </div>
-
-                <div className="relative w-full h-full">
-                  <img
-                    src="/hero-preview.png"
-                    alt="Dashboard Preview"
-                    className="w-full h-full object-cover object-top transition-transform duration-700 group-hover:scale-[1.01]"
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-t from-black/5 to-transparent pointer-events-none" />
-                </div>
-              </div>
+          {/* The product at work, in place of a screenshot. Its window runs off the bottom, onto the rule that ends the hero. */}
+          <motion.div id="how-it-works" variants={rise(0.22, 16)} className="mx-auto max-w-5xl scroll-mt-8 border-b border-[#e8dfd5]">
+            {/* A picture of the product, not a part of the page: its drawn button is not one to offer anyone */}
+            <div aria-hidden>
+              <BrainDemo variant="hero" />
             </div>
-            <div className="absolute -inset-10 bg-earth/5 rounded-[3rem] -z-10 blur-3xl"></div>
           </motion.div>
         </div>
       </motion.section>

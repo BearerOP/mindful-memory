@@ -32,7 +32,7 @@ export function Footer() {
             <div className="relative font-highlight z-10 max-w-7xl mx-auto flex flex-col px-6 md:flex-row justify-between gap-12 mb-20">
                 <div className="max-w-xs text-center md:text-left mx-auto md:mx-0">
                     <div className="flex items-center justify-center md:justify-start gap-3 mb-6">
-                        <img src="/logo.svg" className="w-8 h-8" alt="Logo" />
+                        <img src="/logo.svg" width={32} height={32} className="w-8 h-8" alt="Logo" />
                         <span className="font-semibold text-2xl text-foreground tracking-tight align-bottom">Query
                             : Second Brain AI</span>
                     </div>

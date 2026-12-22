@@ -22,20 +22,20 @@ const faqs = [
 
 export function FAQ() {
     return (
-        <section id="faq" className="py-24 bg-background px-4">
+        <section id="faq" className="scroll-mt-8 bg-background px-4 py-24">
             <div className="max-w-3xl mx-auto">
-                <h2 className="text-4xl md:text-5xl font-serif text-foreground text-center mb-16">
+                <h2 className="text-4xl md:text-5xl font-serif text-foreground text-center mb-14">
                     Curious minds welcome
                 </h2>
 
-                <Accordion type="single" collapsible className="w-full space-y-4">
+                <Accordion type="single" collapsible className="w-full space-y-3">
                     {faqs.map((faq, index) => (
                         <AccordionItem
                             key={index}
                             value={`item-${index}`}
-                            className="border border-border/50 bg-white/50 rounded-2xl px-6 data-[state=open]:bg-white data-[state=open]:shadow-sm transition-all"
+                            className="rounded-3xl border border-[#e8dfd5] bg-[#f4ebe1]/50 px-7 transition-colors duration-200 data-[state=open]:bg-white"
                         >
-                            <AccordionTrigger className="text-left text-lg font-medium hover:no-underline py-6 text-foreground/90">
+                            <AccordionTrigger className="py-6 text-left font-serif text-xl leading-7 text-foreground hover:no-underline">
                                 {faq.question}
                             </AccordionTrigger>
                             <AccordionContent className="text-muted-foreground pb-6 leading-relaxed text-base pt-0">
