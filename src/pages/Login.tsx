@@ -33,6 +33,7 @@ export default function Login() {
   const [password, setPassword] = useState('');
   const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
   const { signInWithGoogle, setToken } = useAuth();
   const navigate = useNavigate();
 
@@ -49,10 +50,18 @@ export default function Login() {
 
   const handleEmailAuth = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim() || !password.trim()) {
-      sileo.error({ title: 'Missing fields', description: 'Please enter both username/email and password.' });
-      return;
-    }
+
+    // The same limits the server applies, checked here so the answer is immediate
+    const username = email.trim();
+    const found: typeof errors = {};
+    if (!username) found.username = 'Enter your username or email.';
+    else if (username.length < 3) found.username = 'Use at least 3 characters.';
+    else if (username.length > 100) found.username = 'Use at most 100 characters.';
+    if (!password) found.password = 'Enter your password.';
+    else if (password.length < 8) found.password = 'Use at least 8 characters.';
+    else if (password.length > 20) found.password = 'Use at most 20 characters.';
+    setErrors(found);
+    if (found.username || found.password) return;
 
     try {
       setIsLoading(true);
@@ -63,9 +72,10 @@ export default function Login() {
         setPassword('');
       } else {
         const response = await authApi.login(email.trim(), password);
-        if (response.token) {
-          setToken(response.token);
+        if (response.token && setToken(response.token)) {
           navigate('/brain');
+        } else {
+          throw new Error('The server did not return a valid sign in. Please try again.');
         }
       }
     } catch (error: any) {
@@ -112,9 +122,9 @@ export default function Login() {
               </div>
             </motion.div>
             <motion.div variants={itemVariants}>
-              <CardTitle className="text-2xl font-bold">Welcome back</CardTitle>
+              <CardTitle className="text-2xl font-bold">{isSignUp ? 'Create your account' : 'Welcome back'}</CardTitle>
               <CardDescription className="text-base mt-2">
-                Sign in to access your Second Brain
+                {isSignUp ? 'Sign up to start your Second Brain' : 'Sign in to access your Second Brain'}
               </CardDescription>
             </motion.div>
           </CardHeader>
@@ -175,6 +185,7 @@ export default function Login() {
                 variants={itemVariants}
                 onSubmit={handleEmailAuth}
                 className="space-y-4"
+                noValidate
               >
                 <div className="space-y-2 text-left">
                   <Label htmlFor="email">Username or Email</Label>
@@ -183,10 +194,22 @@ export default function Login() {
                     type="text"
                     placeholder="you@example.com"
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => {
+                      setEmail(e.target.value);
+                      if (errors.username) setErrors((current) => ({ ...current, username: undefined }));
+                    }}
                     className="h-12 rounded-xl"
+                    autoComplete="username"
+                    autoCapitalize="none"
+                    spellCheck={false}
+                    maxLength={100}
+                    aria-invalid={!!errors.username}
+                    aria-describedby={errors.username ? 'email-error' : undefined}
                     required
                   />
+                  {errors.username && (
+                    <p id="email-error" role="alert" className="text-sm text-destructive">{errors.username}</p>
+                  )}
                 </div>
                 <div className="space-y-2 text-left">
                   <Label htmlFor="password">Password</Label>
@@ -195,10 +218,22 @@ export default function Login() {
                     type="password"
                     placeholder="••••••••"
                     value={password}
-                    onChange={(e) => setPassword(e.target.value)}
+                    onChange={(e) => {
+                      setPassword(e.target.value);
+                      if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+                    }}
                     className="h-12 rounded-xl"
+                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                    maxLength={20}
+                    aria-invalid={!!errors.password}
+                    aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
                     required
                   />
+                  {errors.password ? (
+                    <p id="password-error" role="alert" className="text-sm text-destructive">{errors.password}</p>
+                  ) : isSignUp ? (
+                    <p id="password-hint" className="text-sm text-muted-foreground">8 to 20 characters.</p>
+                  ) : null}
                 </div>
                 <Button
                   type="submit"
@@ -217,7 +252,10 @@ export default function Login() {
               <motion.div variants={itemVariants} className="text-center mt-4 text-sm">
                 <button
                   type="button"
-                  onClick={() => setIsSignUp(!isSignUp)}
+                  onClick={() => {
+                    setIsSignUp(!isSignUp);
+                    setErrors({});
+                  }}
                   className="text-earth font-medium hover:text-earth-dark hover:underline"
                 >
                   {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
