@@ -22,6 +22,14 @@ import { sileo } from 'sileo';
 import { contentTypes, ContentType, contentApi, extractApi, ExtractedMetadata } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
+import { isHttpUrl, normalizeUrl } from '@/lib/urls';
+
+// The server accepts these formats, up to 3 MB (its host caps the size of a request)
+const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
+const MAX_IMAGE_BYTES = 3 * 1024 * 1024;
+const MAX_TAG_LENGTH = 30;
+const MAX_TAGS = 50;
+const MAX_TITLE_LENGTH = 300;
 
 interface AddResourceModalProps {
   open: boolean;
@@ -115,7 +123,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   };
 
   const addInputTag = () => {
-    const clean = newInputTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-');
+    const clean = newInputTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-').slice(0, MAX_TAG_LENGTH);
     if (clean && !inputTags.includes(clean) && inputTags.length < 10) {
       setInputTags(prev => [...prev, clean]);
       setNewInputTag('');
@@ -124,9 +132,15 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Let the same file be picked again after it was refused or removed
+    e.target.value = '';
     if (file) {
-      if (file.size > 5 * 1024 * 1024) {
-        sileo.error({ title: 'File too large', description: 'Maximum image size is 5MB.' });
+      if (!IMAGE_TYPES.includes(file.type)) {
+        sileo.error({ title: 'Unsupported file', description: 'Upload a PNG, JPEG, WebP or GIF image.' });
+        return;
+      }
+      if (file.size > MAX_IMAGE_BYTES) {
+        sileo.error({ title: 'File too large', description: 'Maximum image size is 3MB.' });
         return;
       }
       setSelectedFile(file);
@@ -141,6 +155,16 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   const handleAnalyze = async () => {
     if (activeTab === 'link' && !url.trim()) return;
     if (activeTab === 'image' && !imagePreview) return;
+
+    // "example.com" is accepted and saved as https://example.com
+    const link = activeTab === 'link' ? normalizeUrl(url) : '';
+    if (activeTab === 'link') {
+      if (!isHttpUrl(link)) {
+        sileo.error({ title: 'Not a valid link', description: 'Enter a full address, such as https://example.com.' });
+        return;
+      }
+      setUrl(link);
+    }
     const token = getToken();
     if (!token) {
       sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
@@ -158,7 +182,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
       }
 
       const result = await extractApi.extract({
-        url: activeTab === 'link' ? url.trim() : undefined,
+        url: activeTab === 'link' ? link : undefined,
         user_tags: inputTags,
         user_notes: notes.trim() || undefined,
         base64_image,
@@ -177,14 +201,14 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
 
       try {
         const { data, error } = await supabase.functions.invoke('analyze-url', {
-          body: { url: url.trim() },
+          body: { url: link },
         });
 
         if (error) throw new Error(error.message);
 
         if (data?.success && data?.analysis) {
           const fallback: ExtractedMetadata = {
-            title: data.analysis.title || url,
+            title: data.analysis.title || link,
             source_type: data.analysis.type || 'link',
             platform: 'unknown',
             author: null,
@@ -202,7 +226,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
             intent: 'other',
             sentiment: 'neutral',
             source_specific: {},
-            embedding_text: data.analysis.title || url,
+            embedding_text: data.analysis.title || link,
             _editable: {
               title: true, summary: true, main_topic: true, key_points: true,
               tags: true, categories: true, topics: true, author: true,
@@ -221,14 +245,14 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
       } catch (fallbackError) {
         console.error('[AddResourceModal] All extraction attempts failed', fallbackError);
         const empty: ExtractedMetadata = {
-          title: extractTitleFromUrl(url),
-          source_type: detectTypeFromUrl(url),
-          platform: extractDomain(url),
+          title: extractTitleFromUrl(link),
+          source_type: detectTypeFromUrl(link),
+          platform: extractDomain(link),
           author: null, published_date: null, language: 'English',
           summary: '', main_topic: '', key_points: [], content_snippet: '',
           tags: [...inputTags], categories: [], topics: [], entities: [],
           keywords: [], intent: 'other', sentiment: 'neutral',
-          source_specific: {}, embedding_text: extractTitleFromUrl(url),
+          source_specific: {}, embedding_text: extractTitleFromUrl(link),
           _editable: {
             title: true, summary: true, main_topic: true, key_points: true,
             tags: true, categories: true, topics: true, author: true,
@@ -252,8 +276,8 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
 
   const addTag = () => {
     if (!metadata) return;
-    const clean = newTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-');
-    if (clean && !metadata.tags.includes(clean)) {
+    const clean = newTag.toLowerCase().trim().replace(/[^a-z0-9-]/g, '-').slice(0, MAX_TAG_LENGTH);
+    if (clean && !metadata.tags.includes(clean) && metadata.tags.length < MAX_TAGS) {
       updateMeta('tags', [...metadata.tags, clean]);
       setNewTag('');
     }
@@ -276,12 +300,25 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   };
 
   const handleSave = async () => {
-    const finalUrl = url.trim() || metadata?.preview_image;
+    const finalUrl = normalizeUrl(url) || metadata?.preview_image;
 
     if (!finalUrl || !metadata?.title?.trim()) {
       sileo.error({ title: 'Missing fields', description: 'Please provide a URL or upload an image, and ensure the title is filled.' });
       return;
     }
+    if (!isHttpUrl(finalUrl)) {
+      sileo.error({ title: 'Not a valid link', description: 'Enter a full address, such as https://example.com.' });
+      return;
+    }
+    const title = metadata.title.trim();
+    if (title.length > MAX_TITLE_LENGTH) {
+      sileo.error({ title: 'Title too long', description: `Keep the title under ${MAX_TITLE_LENGTH} characters.` });
+      return;
+    }
+    // Tags the AI suggested can be longer or more numerous than the server accepts
+    const tags = Array.from(new Set(
+      metadata.tags.map(tag => tag.trim().slice(0, MAX_TAG_LENGTH)).filter(Boolean)
+    )).slice(0, MAX_TAGS);
     const token = getToken();
     if (!token) {
       sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
@@ -295,11 +332,11 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
       const payload = {
         link: finalUrl,
         type: mappedType,
-        title: metadata.title,
-        tags: metadata.tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
+        title,
+        tags: tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
         contentId: isEditing ? initialContent.contentId : crypto.randomUUID(),
         createdAt: isEditing ? initialContent.createdAt : new Date().toISOString(),
-        extractedMetadata: metadata,
+        extractedMetadata: { ...metadata, title, tags },
       };
 
       if (isEditing) {
@@ -401,7 +438,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                               <label className="flex flex-col items-center justify-center w-full h-32 border-2 border-dashed border-earth/20 rounded-2xl cursor-pointer bg-white/50 hover:bg-white/80 hover:border-earth/40 transition-all border-spacing-4">
                                 <Plus className="w-8 h-8 text-earth/40 mb-2" />
                                 <span className="text-sm text-muted-foreground">Click to select or drag & drop</span>
-                                <input type="file" className="hidden" accept="image/*" onChange={handleFileChange} />
+                                <input type="file" className="hidden" accept={IMAGE_TYPES.join(',')} onChange={handleFileChange} />
                               </label>
                             ) : (
                               <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-earth/20 group animate-in fade-in zoom-in duration-300">
@@ -841,6 +878,7 @@ function mapSourceType(sourceType: string): ContentType {
     article: 'article', blog: 'article', news: 'article', research_paper: 'article',
     image: 'image', social_post: 'social', tweet: 'social', product: 'product',
     pdf: 'article', note: 'link', other: 'link',
+    portfolio: 'portfolio', link: 'link',
   };
   return map[sourceType] ?? 'link';
 }
