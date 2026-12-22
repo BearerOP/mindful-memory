@@ -33,14 +33,17 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
+            {/* One page at two addresses. As a parent route it stays mounted between them, so what was typed is kept */}
             <Route
-              path="/login"
               element={
                 <GuestRoute>
                   <Login />
                 </GuestRoute>
               }
-            />
+            >
+              <Route path="/login" element={null} />
+              <Route path="/signup" element={null} />
+            </Route>
             <Route
               path="/brain"
               element={

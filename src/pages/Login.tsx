@@ -1,10 +1,9 @@
 import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Brain, Mail, Loader2, ArrowLeft, Sparkles } from 'lucide-react';
+import { Mail, Loader2, ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -12,24 +11,7 @@ import { sileo } from 'sileo';
 import { ApiError, authApi } from '@/lib/api';
 import { readLastSignIn, rememberSignIn } from '@/lib/lastSignIn';
 import { easeOut } from '@/lib/motion';
-
-const containerVariants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: {
-    opacity: 1,
-    y: 0,
-    transition: {
-      duration: 0.3,
-      ease: easeOut,
-      staggerChildren: 0.04,
-    },
-  },
-};
-
-const itemVariants = {
-  hidden: { opacity: 0, y: 6 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: easeOut } },
-};
+import { SignInAside } from '@/components/auth/SignInAside';
 
 /**
  * A Google sign-in that matched an existing password account comes back here with proof of that
@@ -55,8 +37,17 @@ function LastUsed() {
   );
 }
 
+/**
+ * Sign in and sign up, one page at two addresses (/login and /signup). The form has the left half and
+ * the product at work has the right; below `lg` the form has the whole screen.
+ *
+ * Nothing on this page changes height: the Google button and the line under it, each field's message
+ * line and the links under the button all keep their room whether or not they have something to say.
+ * So changing mode, a failed check or the connect step never moves a field from under the pointer.
+ */
 export default function Login() {
   const location = useLocation();
+  const isSignUp = location.pathname === '/signup';
   const [connect, setConnect] = useState(() => readConnect(location.search));
   const [googleNote, setGoogleNote] = useState<string | null>(() =>
     new URLSearchParams(location.search).get('google') === 'unverified'
@@ -67,7 +58,6 @@ export default function Login() {
   const [lastUsed] = useState(readLastSignIn);
   const [email, setEmail] = useState(() => connect?.email ?? '');
   const [password, setPassword] = useState('');
-  const [isSignUp, setIsSignUp] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [errors, setErrors] = useState<{ username?: string; password?: string }>({});
   const { signInWithGoogle, setToken } = useAuth();
@@ -75,8 +65,8 @@ export default function Login() {
 
   // What came in the address has been read. It has no business staying in the address bar or the history
   useEffect(() => {
-    if (location.search) navigate('/login', { replace: true });
-  }, [location.search, navigate]);
+    if (location.search) navigate(location.pathname, { replace: true });
+  }, [location.search, location.pathname, navigate]);
 
   const leaveConnect = () => {
     setConnect(null);
@@ -131,8 +121,8 @@ export default function Login() {
       if (isSignUp) {
         await authApi.register(email.trim(), password);
         sileo.success({ title: 'Account created!', description: 'You can now sign in with your credentials.' });
-        setIsSignUp(false);
         setPassword('');
+        navigate('/login', { replace: true });
       } else {
         const response = await authApi.login(email.trim(), password, connect?.token);
         if (response.token && setToken(response.token)) {
@@ -158,237 +148,192 @@ export default function Login() {
     }
   };
 
+  const switchMode = () => {
+    setErrors({});
+    setGoogleNote(null);
+    // The same page at its other address: what has been typed stays
+    navigate(isSignUp ? '/login' : '/signup');
+  };
+
   return (
-    <motion.div
-      className="min-h-screen bg-gradient-hero relative overflow-hidden flex items-center justify-center px-4"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      transition={{ duration: 0.25 }}
-    >
-      {/* <FloatingBubbles /> */}
-
-      <motion.div
-        className="w-full max-w-md z-10"
-        variants={containerVariants}
-        initial="hidden"
-        animate="visible"
+    <div className="grid min-h-dvh bg-background lg:grid-cols-2">
+      {/* One entrance for the whole form. Its parts do not arrive one by one: a form is used, not watched. */}
+      <motion.main
+        className="flex min-h-dvh flex-col px-6 py-6 sm:px-10"
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3, ease: easeOut }}
       >
-        {/* Back Button */}
-        <motion.div variants={itemVariants} className="mb-6">
-          <Link
-            to="/"
-            className="inline-flex items-center text-muted-foreground hover:text-foreground transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to home
-          </Link>
-        </motion.div>
+        <Link to="/" className="inline-flex h-8 w-fit items-center text-sm text-muted-foreground transition-colors hover:text-foreground">
+          <ArrowLeft className="mr-2 h-4 w-4" />
+          Back to home
+        </Link>
 
-        <Card className="glass-card border-0 shadow-glass">
-          <CardHeader className="text-center pb-4">
-            <motion.div
-              variants={itemVariants}
-              className="flex justify-center mb-4"
-            >
-              <div className="w-16 h-16 rounded-2xl bg-earth/30 flex items-center justify-center shadow-md">
-                <img src="/logo.svg" className="w-10 h-10" alt="Logo" />
-              </div>
-            </motion.div>
-            <motion.div variants={itemVariants}>
-              <CardTitle className="text-2xl font-bold">
-                {connect ? 'Connect Google' : isSignUp ? 'Create your account' : 'Welcome back'}
-              </CardTitle>
-              <CardDescription className="text-base mt-2">
-                {connect ? (
-                  <>
-                    You already have an account for <span className="font-medium text-foreground [overflow-wrap:anywhere]">{connect.email}</span>.
-                    Enter its password once, and Google will open the same account from now on.
-                  </>
-                ) : isSignUp ? 'Sign up to start your Second Brain' : 'Sign in to access your Second Brain'}
-              </CardDescription>
-            </motion.div>
-          </CardHeader>
+        <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-8">
+          <img src="/logo.svg" width={40} height={40} className="mx-auto h-10 w-10" alt="" />
+          <h1 className="mt-6 text-center font-serif-premium text-[32px] leading-10 text-[#4a3f35]">
+            {connect ? 'Connect Google' : isSignUp ? 'Create your account' : 'Welcome back'}
+          </h1>
+          <p className="mt-2 h-6 text-center text-base leading-6 text-muted-foreground">
+            {connect ? 'One step, then Google opens this account.' : isSignUp ? 'Sign up to start your Second Brain' : 'Sign in to access your Second Brain'}
+          </p>
 
-          <CardContent className="space-y-6">
-            <>
-              {!connect && (
+          {/* The same room in every mode: Google and the line under it, or what the connect step is asking for */}
+          <div className="mt-8 h-28">
+            {connect ? (
+              <p className="max-h-full overflow-hidden text-sm leading-5 text-muted-foreground">
+                You already have an account for <span className="font-medium text-foreground [overflow-wrap:anywhere]">{connect.email}</span>.
+                Enter its password once, and Google will open the same account from now on.
+              </p>
+            ) : (
               <>
-              {/* Google Sign In */}
-              <motion.div variants={itemVariants} className="relative">
-                <Button
-                  variant="outline"
-                  className="w-full h-12 text-base rounded-xl glass hover:scale-[1.02] transition-transform"
-                  onClick={handleGoogleSignIn}
-                  disabled={isLoading}
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-                  ) : (
-                    <svg className="w-5 h-5 mr-2" viewBox="0 0 24 24">
-                      <path
-                        fill="currentColor"
-                        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                      />
-                      <path
-                        fill="currentColor"
-                        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                      />
-                      <path
-                        fill="currentColor"
-                        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-                      />
-                      <path
-                        fill="currentColor"
-                        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-                      />
-                    </svg>
-                  )}
-                  Continue with Google
-                </Button>
-                {!isSignUp && lastUsed === 'google' && <LastUsed />}
-                {googleNote && (
-                  <p id="google-note" role="alert" className="mt-2 text-sm text-earth-dark text-left">{googleNote}</p>
-                )}
-              </motion.div>
-
-              {/* Divider */}
-              <motion.div
-                variants={itemVariants}
-                className="relative"
-              >
-                <div className="absolute inset-0 flex items-center">
-                  <span className="w-full border-t border-border" />
-                </div>
-                <div className="relative flex justify-center text-xs uppercase">
-                  <span className="bg-card px-2 text-muted-foreground">
-                    Or continue with email
-                  </span>
-                </div>
-              </motion.div>
-              </>
-              )}
-
-              {/* Email Form */}
-              <motion.form
-                variants={itemVariants}
-                onSubmit={handleEmailAuth}
-                className="space-y-4"
-                noValidate
-              >
-                <div className="space-y-2 text-left">
-                  <Label htmlFor="email">Username or Email</Label>
-                  <Input
-                    id="email"
-                    type="text"
-                    placeholder="you@example.com"
-                    value={email}
-                    onChange={(e) => {
-                      setEmail(e.target.value);
-                      if (errors.username) setErrors((current) => ({ ...current, username: undefined }));
-                      if (googleNote) setGoogleNote(null);
-                    }}
-                    // While connecting, the account is the one Google matched
-                    readOnly={!!connect}
-                    className={`h-12 rounded-xl ${connect ? 'bg-muted/60 text-muted-foreground' : ''}`}
-                    autoComplete="username"
-                    autoCapitalize="none"
-                    spellCheck={false}
-                    maxLength={100}
-                    aria-invalid={!!errors.username}
-                    aria-describedby={errors.username ? 'email-error' : undefined}
-                    required
-                  />
-                  {errors.username && (
-                    <p id="email-error" role="alert" className="text-sm text-destructive">{errors.username}</p>
-                  )}
-                </div>
-                <div className="space-y-2 text-left">
-                  <Label htmlFor="password">Password</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    placeholder="••••••••"
-                    value={password}
-                    onChange={(e) => {
-                      setPassword(e.target.value);
-                      if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
-                    }}
-                    className="h-12 rounded-xl"
-                    autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                    autoFocus={!!connect}
-                    maxLength={20}
-                    aria-invalid={!!errors.password}
-                    aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
-                    required
-                  />
-                  {errors.password ? (
-                    <p id="password-error" role="alert" className="text-sm text-destructive">{errors.password}</p>
-                  ) : isSignUp ? (
-                    <p id="password-hint" className="text-sm text-muted-foreground">8 to 20 characters.</p>
-                  ) : null}
-                </div>
                 <div className="relative">
                   <Button
-                    type="submit"
-                    className="w-full h-12 text-base rounded-xl bg-earth hover:bg-earth-dark text-white font-medium shadow-sm transition-colors"
+                    variant="outline"
+                    className="h-12 w-full rounded-xl bg-white text-base transition-colors hover:bg-sand-light"
+                    onClick={handleGoogleSignIn}
                     disabled={isLoading}
                   >
                     {isLoading ? (
-                      <Loader2 className="w-5 h-5 mr-2 animate-spin" />
+                      <Loader2 className="mr-2 h-5 w-5 animate-spin" />
                     ) : (
-                      <Mail className="w-5 h-5 mr-2" />
+                      <svg className="mr-2 h-5 w-5" viewBox="0 0 24 24" aria-hidden>
+                        <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                        <path fill="currentColor" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                        <path fill="currentColor" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                        <path fill="currentColor" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                      </svg>
                     )}
-                    {connect ? 'Connect and sign in' : isSignUp ? 'Create Account' : 'Sign In'}
+                    Continue with Google
                   </Button>
-                  {!connect && !isSignUp && lastUsed === 'email' && <LastUsed />}
+                  {!isSignUp && lastUsed === 'google' && <LastUsed />}
                 </div>
-              </motion.form>
 
-              {connect ? (
-                <motion.div variants={itemVariants} className="flex items-center justify-between mt-4 text-sm">
-                  <button
-                    type="button"
-                    onClick={handleKeepSeparate}
-                    disabled={isLoading}
-                    className="text-earth font-medium hover:text-earth-dark hover:underline disabled:opacity-50"
-                  >
-                    Keep Google as a separate account
-                  </button>
-                  <button
-                    type="button"
-                    onClick={leaveConnect}
-                    disabled={isLoading}
-                    className="text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
-                  >
-                    Cancel
-                  </button>
-                </motion.div>
-              ) : (
-                <motion.div variants={itemVariants} className="text-center mt-4 text-sm">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setIsSignUp(!isSignUp);
-                      setErrors({});
-                      setGoogleNote(null);
-                    }}
-                    className="text-earth font-medium hover:text-earth-dark hover:underline"
-                  >
-                    {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
-                  </button>
-                </motion.div>
-              )}
-            </>
-          </CardContent>
-        </Card>
+                {/* One line of room under Google: the divider, or what the server said about this account */}
+                <div className="mt-4 flex h-12 items-center">
+                  {googleNote ? (
+                    <p id="google-note" role="alert" className="line-clamp-2 text-left text-sm leading-5 text-earth-dark">{googleNote}</p>
+                  ) : (
+                    <div className="flex w-full items-center gap-3 text-xs uppercase text-muted-foreground">
+                      <span className="h-px flex-1 bg-border" />
+                      Or continue with email
+                      <span className="h-px flex-1 bg-border" />
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
 
-        <motion.p
-          variants={itemVariants}
-          className="text-center text-sm text-muted-foreground mt-6"
-        >
-          By signing in, you agree to our Terms of Service and Privacy Policy
-        </motion.p>
-      </motion.div>
-    </motion.div>
+          <form onSubmit={handleEmailAuth} className="mt-4" noValidate>
+            <div className="text-left">
+              <Label htmlFor="email">Username or Email</Label>
+              <Input
+                id="email"
+                type="text"
+                placeholder="you@example.com"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  if (errors.username) setErrors((current) => ({ ...current, username: undefined }));
+                  if (googleNote) setGoogleNote(null);
+                }}
+                // While connecting, the account is the one Google matched
+                readOnly={!!connect}
+                className={`mt-2 h-12 rounded-xl bg-white ${connect ? 'bg-muted/60 text-muted-foreground' : ''}`}
+                autoComplete="username"
+                autoCapitalize="none"
+                spellCheck={false}
+                maxLength={100}
+                aria-invalid={!!errors.username}
+                aria-describedby={errors.username ? 'email-error' : undefined}
+                required
+              />
+              {/* A line of room under each field, used or not */}
+              <div className="mt-1.5 h-5 text-sm leading-5">
+                {errors.username && (
+                  <p id="email-error" role="alert" className="truncate text-destructive">{errors.username}</p>
+                )}
+              </div>
+            </div>
+            <div className="mt-2.5 text-left">
+              <Label htmlFor="password">Password</Label>
+              <Input
+                id="password"
+                type="password"
+                placeholder="••••••••"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+                }}
+                className="mt-2 h-12 rounded-xl bg-white"
+                autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                autoFocus={!!connect}
+                maxLength={20}
+                aria-invalid={!!errors.password}
+                aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
+                required
+              />
+              <div className="mt-1.5 h-5 text-sm leading-5">
+                {errors.password ? (
+                  <p id="password-error" role="alert" className="truncate text-destructive">{errors.password}</p>
+                ) : isSignUp ? (
+                  <p id="password-hint" className="truncate text-muted-foreground">8 to 20 characters.</p>
+                ) : null}
+              </div>
+            </div>
+            <div className="relative mt-4">
+              <Button
+                type="submit"
+                className="h-12 w-full rounded-xl bg-earth text-base font-medium text-white shadow-sm transition-colors hover:bg-earth-dark"
+                disabled={isLoading}
+              >
+                {isLoading ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <Mail className="mr-2 h-5 w-5" />}
+                {connect ? 'Connect and sign in' : isSignUp ? 'Create Account' : 'Sign In'}
+              </Button>
+              {!connect && !isSignUp && lastUsed === 'email' && <LastUsed />}
+            </div>
+          </form>
+
+          <div className="mt-5 flex h-5 items-center text-sm leading-5">
+            {connect ? (
+              <div className="flex w-full items-center justify-between gap-4">
+                <button
+                  type="button"
+                  onClick={handleKeepSeparate}
+                  disabled={isLoading}
+                  className="truncate font-medium text-earth hover:text-earth-dark hover:underline disabled:opacity-50"
+                >
+                  Keep Google as a separate account
+                </button>
+                <button
+                  type="button"
+                  onClick={leaveConnect}
+                  disabled={isLoading}
+                  className="shrink-0 text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <button type="button" onClick={switchMode} className="mx-auto font-medium text-earth hover:text-earth-dark hover:underline">
+                {isSignUp ? 'Already have an account? Sign in' : 'Need an account? Sign up'}
+              </button>
+            )}
+          </div>
+        </div>
+
+        <footer className="flex flex-col items-center gap-3 text-center">
+          <span className="flex items-center gap-2 font-serif-premium text-lg leading-6 text-[#4a3f35]">
+            <img src="/logo.svg" width={20} height={20} className="h-5 w-5" alt="" />
+            Query
+          </span>
+          <p className="text-xs leading-4 text-muted-foreground">By signing in, you agree to our Terms of Service and Privacy Policy</p>
+        </footer>
+      </motion.main>
+
+      <SignInAside className="sticky top-0 hidden h-dvh lg:block" />
+    </div>
   );
 }
