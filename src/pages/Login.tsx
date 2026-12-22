@@ -10,22 +10,24 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, Link } from 'react-router-dom';
 import { sileo } from 'sileo';
 import { authApi } from '@/lib/api';
+import { easeOut } from '@/lib/motion';
 
 const containerVariants = {
-  hidden: { opacity: 0, y: 20 },
+  hidden: { opacity: 0, y: 10 },
   visible: {
     opacity: 1,
     y: 0,
     transition: {
-      duration: 0.5,
-      staggerChildren: 0.1,
+      duration: 0.3,
+      ease: easeOut,
+      staggerChildren: 0.04,
     },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 10 },
-  visible: { opacity: 1, y: 0 },
+  hidden: { opacity: 0, y: 6 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.25, ease: easeOut } },
 };
 
 export default function Login() {
@@ -90,7 +92,7 @@ export default function Login() {
       className="min-h-screen bg-gradient-hero relative overflow-hidden flex items-center justify-center px-4"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.5 }}
+      transition={{ duration: 0.25 }}
     >
       {/* <FloatingBubbles /> */}
 

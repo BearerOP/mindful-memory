@@ -14,6 +14,7 @@ import {
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { contentTypes, ContentType } from '@/lib/api';
+import { easeOut } from '@/lib/motion';
 
 interface FilterBarProps {
   selectedType: string | null;
@@ -64,22 +65,22 @@ export function FilterBar({
   return (
     <motion.div
       className={isHeroVariant ? "mb-0" : "mb-6"}
-      initial={{ opacity: 0, y: -10 }}
+      initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: 0.25, ease: easeOut }}
     >
       <div className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center' : 'mb-3'}`}>
         {!isHeroVariant && <span className="text-sm text-muted-foreground mr-2">Filter by:</span>}
         {contentTypes.map((type) => (
           <motion.div
             key={type}
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+            whileTap={{ scale: 0.97 }}
+            transition={{ duration: 0.12 }}
           >
             <Button
               variant={selectedType === type ? 'default' : 'outline'}
               size="sm"
-              className={`rounded-full h-9 px-4 gap-2 border-border/50 text-xs font-medium transition-all ${isHeroVariant
+              className={`rounded-full h-9 px-4 gap-2 border-border/50 text-xs font-medium transition-colors ${isHeroVariant
                 ? selectedType === type
                   ? 'bg-[#957e5e] text-white shadow-lg border-[#957e5e]'
                   : 'bg-white/40 backdrop-blur-md text-[#4a3f35] border-[#957e5e]/20 hover:bg-white/60 hover:border-[#957e5e]/40'

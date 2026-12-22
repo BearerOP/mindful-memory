@@ -13,20 +13,21 @@ import { FilterBar } from '@/components/brain/FilterBar';
 import { sileo } from 'sileo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/hooks/useDebounce';
+import { easeOut } from '@/lib/motion';
 
 const containerVariants = {
   hidden: { opacity: 0 },
   visible: {
     opacity: 1,
     transition: {
-      staggerChildren: 0.1,
+      staggerChildren: 0.05,
     },
   },
 };
 
 const itemVariants = {
-  hidden: { opacity: 0, y: 20 },
-  visible: { opacity: 1, y: 0 },
+  hidden: { opacity: 0, y: 10 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.3, ease: easeOut } },
 };
 
 export default function Brain() {
@@ -84,7 +85,7 @@ export default function Brain() {
         className="relative p-[6px] bg-white/20 backdrop-blur-md rounded-[2.5rem] shadow-3xl border border-white/30 w-full max-w-7xl mx-auto overflow-hidden"
         initial={{ opacity: 0, scale: 0.98 }}
         animate={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.8 }}
+        transition={{ duration: 0.3, ease: easeOut }}
       >
         <div className="relative bg-white rounded-[2rem] overflow-hidden shadow-inner border border-border/50 flex flex-col min-h-[90vh]">
           <div className="h-12 border-b border-border/10 bg-sand/5 flex items-center px-6 gap-2 shrink-0">
@@ -160,7 +161,7 @@ export default function Brain() {
                         placeholder="Ask your second brain..."
                         value={searchQuery}
                         onChange={(e) => setSearchQuery(e.target.value)}
-                        className="w-full h-14 pl-14 pr-6 rounded-2xl bg-white/60 backdrop-blur-md border border-[#957e5e]/20 text-[#4a3f35] placeholder:text-[#4a3f35]/40 focus-visible:ring-[#957e5e]/30 focus-visible:bg-white transition-all text-lg shadow-xl"
+                        className="w-full h-14 pl-14 pr-6 rounded-2xl bg-white/60 backdrop-blur-md border border-[#957e5e]/20 text-[#4a3f35] placeholder:text-[#4a3f35]/40 focus-visible:ring-[#957e5e]/30 focus-visible:bg-white transition-[background-color,border-color,box-shadow] duration-200 text-lg shadow-xl"
                       />
                       <div className="absolute right-4 flex items-center gap-2">
                         <Button size="icon" className="w-8 h-8 rounded-lg bg-[#957e5e] text-white hover:bg-[#4a3f35] shadow-lg transition-transform active:scale-95">
@@ -196,7 +197,7 @@ export default function Brain() {
                       <button
                         key={tab}
                         onClick={() => setActiveTab(tab as any)}
-                        className={`transition-all pb-2 border-b-2 text-sm uppercase tracking-wider ${activeTab === tab ? 'text-[#4a3f35] font-bold border-[#957e5e]' : 'text-[#4a3f35]/30 border-transparent hover:text-[#4a3f35] font-medium'}`}
+                        className={`transition-colors duration-200 pb-2 border-b-2 text-sm uppercase tracking-wider ${activeTab === tab ? 'text-[#4a3f35] font-bold border-[#957e5e]' : 'text-[#4a3f35]/30 border-transparent hover:text-[#4a3f35] font-medium'}`}
                       >
                         {tab === 'added' ? 'Recently added' : 'Saved Resources'}
                       </button>
@@ -208,7 +209,7 @@ export default function Brain() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className={`h-7 w-7 p-0 rounded-md transition-all ${viewMode === 'grid' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
+                        className={`h-7 w-7 p-0 rounded-md transition-colors ${viewMode === 'grid' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
                         onClick={() => setViewMode('grid')}
                       >
                         <LayoutGrid className="w-3.5 h-3.5" />
@@ -216,14 +217,14 @@ export default function Brain() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        className={`h-7 w-7 p-0 rounded-md transition-all ${viewMode === 'list' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
+                        className={`h-7 w-7 p-0 rounded-md transition-colors ${viewMode === 'list' ? 'bg-white text-[#957e5e] shadow-sm' : 'text-[#957e5e]/30'}`}
                         onClick={() => setViewMode('list')}
                       >
                         <List className="w-3.5 h-3.5" />
                       </Button>
                     </div>
 
-                    <button className="flex items-center gap-2 text-[#4a3f35]/50 hover:text-[#4a3f35] transition-all text-[11px] uppercase tracking-widest font-bold group">
+                    <button className="flex items-center gap-2 text-[#4a3f35]/50 hover:text-[#4a3f35] transition-colors text-[11px] uppercase tracking-widest font-bold group">
                       Browse all <Plus className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform" />
                     </button>
                   </div>
@@ -251,13 +252,13 @@ export default function Brain() {
 
       <motion.div
         className="fixed bottom-12 right-12 z-50"
-        initial={{ scale: 0 }}
-        animate={{ scale: 1 }}
-        transition={{ type: 'spring', delay: 0.5 }}
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.2, ease: easeOut, delay: 0.15 }}
       >
         <Button
           size="lg"
-          className="w-14 h-14 rounded-full bg-earth-dark hover:bg-earth shadow-glow hover:scale-110 transition-transform text-white"
+          className="w-14 h-14 rounded-full bg-earth-dark hover:bg-earth shadow-glow hover:scale-105 active:scale-[0.97] transition-transform duration-150 ease-out text-white"
           onClick={() => setIsAddModalOpen(true)}
         >
           <Plus className="w-6 h-6" />

@@ -23,6 +23,7 @@ import { contentTypes, ContentType, contentApi, extractApi, ExtractedMetadata } 
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { isHttpUrl, normalizeUrl } from '@/lib/urls';
+import { easeOut } from '@/lib/motion';
 
 // The server accepts these formats, up to 3 MB (its host caps the size of a request)
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
@@ -358,7 +359,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
   return (
     <Dialog open={open} onOpenChange={handleClose}>
       <DialogContent
-        className={`bg-[#fcfaf8] border-border/50 shadow-2xl rounded-[2rem] p-0 overflow-hidden transition-all duration-500 ${step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-md'
+        className={`bg-[#fcfaf8] border-border/50 shadow-2xl rounded-[2rem] p-0 overflow-hidden [transition:max-width_300ms_cubic-bezier(0.77,0,0.175,1)] ${step === 'review' ? 'sm:max-w-2xl' : 'sm:max-w-md'
           }`}
       >
         <div className="overflow-y-auto max-h-[90vh]">
@@ -390,9 +391,9 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
               {step === 'input' && (
                 <motion.div
                   key="input"
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -20 }}
+                  initial={{ opacity: 0, x: -12 }}
+                  animate={{ opacity: 1, x: 0, transition: { duration: 0.2, ease: easeOut } }}
+                  exit={{ opacity: 0, x: -12, transition: { duration: 0.12, ease: easeOut } }}
                   className="space-y-5"
                 >
                   <div className="space-y-4">
@@ -441,7 +442,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                                 <input type="file" className="hidden" accept={IMAGE_TYPES.join(',')} onChange={handleFileChange} />
                               </label>
                             ) : (
-                              <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-earth/20 group animate-in fade-in zoom-in duration-300">
+                              <div className="relative w-full h-48 rounded-2xl overflow-hidden border border-earth/20 group animate-in fade-in zoom-in-95 duration-200">
                                 <img src={imagePreview} alt="Preview" className="w-full h-full object-cover" />
                                 <Button
                                   variant="destructive"
@@ -500,7 +501,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                   <Button
                     onClick={handleAnalyze}
                     disabled={(activeTab === 'link' ? !url.trim() : !selectedFile) || isAnalyzing}
-                    className="w-full rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
+                    className="w-full rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.97]"
                   >
                     {isAnalyzing ? (
                       <>
@@ -520,9 +521,9 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
               {(step === 'review' || step === 'saving') && metadata && (
                 <motion.div
                   key="review"
-                  initial={{ opacity: 0, x: 20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
+                  initial={{ opacity: 0, x: 12 }}
+                  animate={{ opacity: 1, x: 0, transition: { duration: 0.2, ease: easeOut } }}
+                  exit={{ opacity: 0, x: 12, transition: { duration: 0.12, ease: easeOut } }}
                   className="space-y-6"
                 >
                   <div className="space-y-4">
@@ -820,7 +821,7 @@ export function AddResourceModal({ open, onOpenChange, onSuccess, initialContent
                     <Button
                       onClick={handleSave}
                       disabled={step === 'saving'}
-                      className="flex-[2] rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform hover:scale-[1.02]"
+                      className="flex-[2] rounded-full h-12 bg-earth hover:bg-earth-dark text-white font-medium shadow-md transition-transform duration-150 ease-out hover:scale-[1.02] active:scale-[0.97]"
                     >
                       {step === 'saving' ? (
                         <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</>
