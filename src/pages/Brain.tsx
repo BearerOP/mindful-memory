@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Search, LogOut, Settings, LayoutGrid, List } from 'lucide-react';
+import { Plus, Search, LogOut, Settings, LayoutGrid, List, X } from 'lucide-react';
 import PaperPlaneIcon from '@/components/icons/PaperPlaneIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -34,8 +34,8 @@ const itemVariants = {
 };
 
 const tabs = [
-  { id: 'added', label: 'Recently added' },
-  { id: 'saved', label: 'Saved Resources' },
+  { id: 'added', label: 'Recently added', short: 'Recent' },
+  { id: 'saved', label: 'Saved Resources', short: 'Saved' },
 ] as const;
 
 const views = [
@@ -85,6 +85,14 @@ export default function Brain() {
   };
 
   const debouncedSearch = useDebounce(searchQuery, 300);
+
+  const isNarrowed = !!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab !== 'added';
+  const showEverything = () => {
+    setSearchQuery('');
+    setSelectedType(null);
+    setSelectedTags([]);
+    setActiveTab('added');
+  };
 
   useEffect(() => {
     // Only scroll if there's an actual query or filter active
@@ -216,7 +224,9 @@ export default function Brain() {
                         onClick={() => setActiveTab(tab.id)}
                         className={`relative pb-2 text-sm uppercase tracking-wider transition-colors duration-200 ${activeTab === tab.id ? 'text-[#4a3f35] font-bold' : 'text-[#4a3f35]/30 hover:text-[#4a3f35] font-medium'}`}
                       >
-                        {tab.label}
+                        {/* Both full labels do not fit beside the view buttons on a phone */}
+                        <span className="sm:hidden">{tab.short}</span>
+                        <span className="hidden sm:inline">{tab.label}</span>
                         {/* The underline lives in the selected tab and takes its width; only its place is animated */}
                         {activeTab === tab.id && (
                           <motion.span
@@ -252,8 +262,14 @@ export default function Brain() {
                       ))}
                     </div>
 
-                    <button className="flex items-center gap-2 text-[#4a3f35]/50 hover:text-[#4a3f35] transition-colors text-[11px] uppercase tracking-widest font-bold group">
-                      Browse all <Plus className="w-3.5 h-3.5 group-hover:rotate-90 transition-transform" />
+                    {/* Back to everything, from a search, a filter or the Saved tab. Nothing to do when nothing is narrowed */}
+                    <button
+                      type="button"
+                      onClick={showEverything}
+                      disabled={!isNarrowed}
+                      className="hidden sm:flex items-center gap-2 text-[#4a3f35]/50 enabled:hover:text-[#4a3f35] transition-[color,opacity] duration-200 text-[11px] uppercase tracking-widest font-bold disabled:opacity-40 disabled:cursor-default"
+                    >
+                      Browse all <X className={`w-3.5 h-3.5 transition-opacity duration-200 ${isNarrowed ? 'opacity-100' : 'opacity-0'}`} />
                     </button>
                   </div>
                 </div>
@@ -278,14 +294,16 @@ export default function Brain() {
         </div>
       </motion.div >
 
+      {/* Kept inside the window frame at every width: the frame stops growing at 80rem */}
       <motion.div
-        className="fixed bottom-12 right-12 z-50"
+        className="fixed bottom-10 right-10 md:bottom-16 md:right-[max(4rem,calc((100vw-80rem)/2+2rem))] z-50"
         initial={{ opacity: 0, scale: 0.9 }}
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2, ease: easeOut, delay: 0.15 }}
       >
         <Button
           size="lg"
+          aria-label="Add a resource"
           className="w-14 h-14 rounded-full bg-earth-dark hover:bg-earth shadow-glow hover:scale-105 active:scale-[0.97] transition-transform duration-150 ease-out text-white"
           onClick={() => setIsAddModalOpen(true)}
         >
