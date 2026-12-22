@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import {
   DndContext,
@@ -49,14 +49,10 @@ interface ContentGridProps {
   onAdd?: () => void;
 }
 
+// Only passes "hidden" and "visible" down: each card times its own entrance (see gridItemVariants)
 const containerVariants = {
-  hidden: { opacity: 0 },
-  visible: {
-    opacity: 1,
-    transition: {
-      staggerChildren: 0.05,
-    },
-  },
+  hidden: {},
+  visible: {},
 };
 
 export function ContentGrid({
@@ -118,7 +114,13 @@ export function ContentGrid({
     })
   );
 
-  const displayContent = searchQuery ? searchResults : items;
+  // While a search is running, what was on screen stays there, dimmed. Swapping the grid for
+  // skeletons on every pause in typing made the page flash twice per search.
+  const searching = isSearching && !!searchQuery.trim();
+  const settledContent = searchQuery ? searchResults : items;
+  const lastShown = useRef<Content[]>(settledContent);
+  if (!searching) lastShown.current = settledContent;
+  const displayContent = searching ? lastShown.current : settledContent;
 
   const filteredContent = displayContent?.filter(item => {
     if (activeTab === 'saved') {
@@ -184,7 +186,7 @@ export function ContentGrid({
     return cols;
   };
 
-  if (isLoading || isSearching) {
+  if (isLoading) {
     return (
       <div className={`grid gap-4 ${viewMode === 'grid' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4' : 'grid-cols-1'}`}>
         {Array.from({ length: 8 }).map((_, i) => (
@@ -195,7 +197,11 @@ export function ContentGrid({
   }
 
   if (!filteredContent || filteredContent.length === 0) {
-    return <EmptyState onAdd={onAdd} hasFilters={!!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab === 'saved'} />;
+    return (
+      <div className={`transition-opacity duration-150 ${searching ? 'opacity-50' : ''}`} aria-busy={searching}>
+        <EmptyState onAdd={onAdd} hasFilters={!!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab === 'saved'} />
+      </div>
+    );
   }
 
   const activeItem = activeId ? items.find(i => i.contentId === activeId) : null;
@@ -205,6 +211,8 @@ export function ContentGrid({
       variants={containerVariants}
       initial="hidden"
       animate="visible"
+      className={`transition-opacity duration-150 ${searching ? 'opacity-50' : ''}`}
+      aria-busy={searching}
     >
       <DndContext
         sensors={sensors}

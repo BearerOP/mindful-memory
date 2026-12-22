@@ -1,6 +1,7 @@
 import { motion } from 'framer-motion';
 import { Brain, Plus, Search, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { easeOut } from '@/lib/motion';
 
 interface EmptyStateProps {
   hasFilters: boolean;
@@ -12,17 +13,13 @@ export function EmptyState({ hasFilters, onAdd }: EmptyStateProps) {
     return (
       <motion.div
         className="flex flex-col items-center justify-center py-20 text-center"
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: 0.25, ease: easeOut }}
       >
-        <motion.div
-          className="w-20 h-20 rounded-3xl bg-muted flex items-center justify-center mb-6"
-          animate={{ scale: [1, 1.05, 1] }}
-          transition={{ duration: 2, repeat: Infinity }}
-        >
+        <div className="w-20 h-20 rounded-3xl bg-muted flex items-center justify-center mb-6">
           <Search className="w-10 h-10 text-muted-foreground" />
-        </motion.div>
+        </div>
         <h3 className="text-xl font-semibold mb-2">No results found</h3>
         <p className="text-muted-foreground max-w-md">
           Try adjusting your search or filters to find what you're looking for.
