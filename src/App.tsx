@@ -13,7 +13,7 @@ import Settings from "./pages/Settings";
 import SharedBrain from "./pages/SharedBrain";
 import NotFound from "./pages/NotFound";
 import AuthCallback from "./pages/AuthCallback";
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useEffect, useState } from "react";
 
 // Development only: left out of a production build altogether
 const PrototypeStage = import.meta.env.DEV ? lazy(() => import("./pages/PrototypeStage")) : null;
@@ -35,13 +35,28 @@ const queryClient = new QueryClient({
   },
 });
 
+/**
+ * Messages sit at the bottom left, except on a phone. There the capture panel is a sheet along the
+ * bottom edge, and a message over it would cover its buttons, so they come in at the top.
+ */
+function Toasts() {
+  const [phone, setPhone] = useState(() => window.matchMedia('(max-width: 639px)').matches);
+  useEffect(() => {
+    const query = window.matchMedia('(max-width: 639px)');
+    const update = () => setPhone(query.matches);
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
+  return <Toaster position={phone ? 'top-center' : 'bottom-left'} />;
+}
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     {/* With "user", people who ask for reduced motion get fades without movement */}
     <MotionConfig reducedMotion="user">
     <AuthProvider>
       <TooltipProvider>
-        <Toaster position="bottom-left"/>
+        <Toasts />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
