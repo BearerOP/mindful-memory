@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Search, LogOut, Share2, Settings, Brain as BrainIcon, LayoutGrid, List } from 'lucide-react';
+import { Plus, Search, LogOut, Share2, Settings, LayoutGrid, List } from 'lucide-react';
 import PaperPlaneIcon from '@/components/icons/PaperPlaneIcon';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,6 +10,7 @@ import { useNavigate } from 'react-router-dom';
 import { ContentGrid } from '@/components/brain/ContentGrid';
 import { AddResourceModal } from '@/components/brain/AddResourceModal';
 import { FilterBar } from '@/components/brain/FilterBar';
+import { useProfile } from '@/hooks/useProfile';
 import { sileo } from 'sileo';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -31,7 +32,8 @@ const itemVariants = {
 };
 
 export default function Brain() {
-  const { user, signOut } = useAuth();
+  const { signOut } = useAuth();
+  const { firstName, isLoading: isProfileLoading } = useProfile();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [searchQuery, setSearchQuery] = useState('');
@@ -116,8 +118,11 @@ export default function Brain() {
                   <div className="w-10 h-10 rounded-xl bg-white/40 backdrop-blur-md flex items-center justify-center border border-[#957e5e]/20 shadow-sm overflow-hidden">
                     <img src="/logo.svg" className="w-5 h-5" alt="Logo" />
                   </div>
-                  <span className="font-serif text-[#4a3f35] text-lg font-medium tracking-tight">
-                    Ankit's Brain
+                  {/* Empty until the name is known, so the header never shows one name and then another */}
+                  <span
+                    className={`font-serif text-[#4a3f35] text-lg font-medium tracking-tight transition-opacity duration-200 ${firstName || !isProfileLoading ? 'opacity-100' : 'opacity-0'}`}
+                  >
+                    {firstName ? `${firstName}'s Brain` : 'Your Brain'}
                   </span>
                 </motion.div>
 
@@ -125,10 +130,10 @@ export default function Brain() {
                   <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5">
                     <Share2 className="w-5 h-5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={() => navigate('/settings')}>
+                  <Button variant="ghost" size="icon" aria-label="Settings" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={() => navigate('/settings')}>
                     <Settings className="w-5 h-5" />
                   </Button>
-                  <Button variant="ghost" size="icon" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={handleSignOut}>
+                  <Button variant="ghost" size="icon" aria-label="Sign out" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={handleSignOut}>
                     <LogOut className="w-5 h-5" />
                   </Button>
                 </div>

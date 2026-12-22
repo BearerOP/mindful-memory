@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
-import { useAuth } from '@/contexts/AuthContext';
+import { useProfile } from '@/hooks/useProfile';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -24,7 +24,9 @@ const itemVariants = {
 };
 
 export default function Settings() {
-  const { user } = useAuth();
+  const { profile } = useProfile();
+
+  const signInMethods = [profile?.hasPassword && 'Password', profile?.hasGoogle && 'Google'].filter(Boolean).join(' and ');
 
   return (
     <motion.div
@@ -77,13 +79,15 @@ export default function Settings() {
                 <CardDescription>Your account information</CardDescription>
               </CardHeader>
               <CardContent className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <p className="font-medium">Email</p>
-                    <p className="text-sm text-muted-foreground">
-                      {user?.email || 'Not signed in'}
-                    </p>
-                  </div>
+                <div>
+                  <p className="font-medium">{profile?.email ? 'Email' : 'Username'}</p>
+                  <p className="text-sm text-muted-foreground break-all">
+                    {profile ? profile.email || profile.username : '\u00a0'}
+                  </p>
+                </div>
+                <div>
+                  <p className="font-medium">Sign-in</p>
+                  <p className="text-sm text-muted-foreground">{profile ? signInMethods : '\u00a0'}</p>
                 </div>
               </CardContent>
             </Card>
