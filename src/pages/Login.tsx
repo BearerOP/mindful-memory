@@ -5,6 +5,7 @@ import { TactileButton } from '@/components/craft/tactile-button';
 import { playSound } from '@/components/ui/sound';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PasswordInput } from '@/components/ui/password-input';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
@@ -270,23 +271,24 @@ export default function Login() {
                   <p id="password-hint" className="truncate text-[13px] leading-5 text-muted-foreground">8 to 20 characters</p>
                 ) : null}
               </div>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
-                }}
-                className="mt-2 h-12 rounded-xl bg-white"
-                autoComplete={isSignUp ? 'new-password' : 'current-password'}
-                autoFocus={!!connect}
-                maxLength={20}
-                aria-invalid={!!errors.password}
-                aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
-                required
-              />
+              <div className="mt-2">
+                <PasswordInput
+                  id="password"
+                  placeholder="••••••••"
+                  value={password}
+                  onChange={(e) => {
+                    setPassword(e.target.value);
+                    if (errors.password) setErrors((current) => ({ ...current, password: undefined }));
+                  }}
+                  className="h-12 rounded-xl bg-white"
+                  autoComplete={isSignUp ? 'new-password' : 'current-password'}
+                  autoFocus={!!connect}
+                  maxLength={20}
+                  aria-invalid={!!errors.password}
+                  aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
+                  required
+                />
+              </div>
             </div>
             <div className="relative mt-6">
               <TactileButton
