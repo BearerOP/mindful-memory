@@ -135,6 +135,9 @@
   height: 760px;
 }
 .bd-app {
+  position: relative;
+  /* What is stacked inside the page (a found card, the dimming under the capture panel) stays inside it */
+  isolation: isolate;
   /* 26px puts the page's name under the address in the bar above it */
   --bd-pad: 26px;
   --bd-w: 276px;
@@ -290,63 +293,454 @@
   z-index: 2;
 }
 
-/* The round add button, and the small capture panel it opens */
-.bd-fab {
+/* The round add button and the capture panel are one element, as in the app (capture-panel.css):
+   closed it is the button, open it is the panel, grown from that corner. Every row has a set height,
+   so the panel's own height is a sum and it can travel between the button and either step */
+.bd-scrim {
   position: absolute;
-  z-index: 3;
+  inset: 0;
+  z-index: 5;
+  background: rgba(60, 46, 32, 0.22);
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+}
+.bd-scrim[data-on] {
+  opacity: 1;
+}
+.bd-cap {
+  --cap-ease: cubic-bezier(0.23, 1, 0.32, 1);
+  --cap-ms: 340ms;
+  --cap-w: 320px;
+  --cap-pad: 15px;
+  /* The heading with the room above and below it; the actions with theirs */
+  --cap-top: 53px;
+  --cap-foot: 54px;
+  /* The link step: the field, and "Add details". The review step: the preview, its tags, and "More details" */
+  --cap-thumb: 68px;
+  --cap-tags: 32px;
+  --cap-link: 70px;
+  --cap-review: calc(var(--cap-thumb) + 10px + var(--cap-tags) + 30px);
+  position: absolute;
+  z-index: 4;
+  width: 46px;
+  height: 46px;
+  overflow: hidden;
+  border-radius: 23px;
+  background: #705c43;
+  box-shadow: 0 10px 22px -8px hsl(35 25% 25% / 0.6);
+  color: var(--ss-text-strong);
+  font-size: 12px;
+  line-height: 1.4;
+  /* Going back, the words fade first and the panel follows, so its edge never slices them */
+  transition:
+    width var(--cap-ms) var(--cap-ease) 70ms,
+    height var(--cap-ms) var(--cap-ease) 70ms,
+    border-radius var(--cap-ms) var(--cap-ease) 70ms,
+    background-color 200ms ease-out 70ms,
+    box-shadow var(--cap-ms) ease-out 70ms,
+    scale 160ms ease;
+  will-change: transform;
+}
+.bd-cap:not([data-open]):has(.bd-cap__fab[data-pressed]) {
+  scale: 0.94;
+}
+.bd-cap[data-open] {
+  width: var(--cap-w);
+  height: calc(var(--cap-top) + var(--cap-link) + var(--cap-foot));
+  border-radius: 22px;
+  background: #fcfaf8;
+  box-shadow:
+    0 0 0 1px hsl(35 18% 49% / 0.2),
+    0 26px 60px -20px rgba(60, 45, 30, 0.5);
+  transition:
+    width var(--cap-ms) var(--cap-ease),
+    height var(--cap-ms) var(--cap-ease),
+    border-radius var(--cap-ms) var(--cap-ease),
+    background-color 200ms ease-out,
+    box-shadow var(--cap-ms) ease-out,
+    scale 160ms ease;
+}
+.bd-cap[data-open][data-review] {
+  height: calc(var(--cap-top) + var(--cap-review) + var(--cap-foot));
+}
+/* Laid out once at the panel's full size and held to the button's corner: the panel grows over it
+   and it fades in just behind, never stretched and never moved */
+.bd-cap__in {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: var(--cap-w);
+  height: calc(var(--cap-top) + var(--cap-review) + var(--cap-foot));
+  opacity: 0;
+  transition: opacity 100ms ease-out;
+}
+/* The heading and the step under it sit where the review step puts them, and are let down by the
+   difference while the link step shows. One move takes them from one to the other */
+.bd-cap__rise {
+  position: absolute;
+  inset: 0;
+  translate: 0 calc(var(--cap-review) - var(--cap-link));
+  transition: translate var(--cap-ms) var(--cap-ease);
+  will-change: transform;
+}
+.bd-cap[data-review] .bd-cap__rise {
+  translate: 0 0;
+}
+.bd-cap[data-open] .bd-cap__in {
+  opacity: 1;
+  transition: opacity 220ms ease-out 110ms;
+}
+.bd-cap__fab {
+  position: absolute;
+  right: 0;
+  bottom: 0;
   display: grid;
   place-items: center;
   width: 46px;
   height: 46px;
-  border-radius: 50%;
-  background: #6f5d45;
+  border-radius: 23px;
+  background: rgba(74, 63, 53, 0);
   color: #fff;
-  box-shadow: 0 10px 22px -8px hsl(35 25% 25% / 0.6);
-  transition: scale 160ms ease;
+  transition:
+    right var(--cap-ms) var(--cap-ease) 70ms,
+    bottom var(--cap-ms) var(--cap-ease) 70ms,
+    width var(--cap-ms) var(--cap-ease) 70ms,
+    height var(--cap-ms) var(--cap-ease) 70ms,
+    background-color 180ms ease-out,
+    color 180ms ease-out 70ms;
 }
-.bd-fab[data-pressed] {
-  scale: 0.94;
+.bd-cap__fab svg {
+  transition:
+    rotate var(--cap-ms) var(--cap-ease) 70ms,
+    scale var(--cap-ms) var(--cap-ease) 70ms;
 }
-.bd-fab svg {
-  transition: rotate 260ms cubic-bezier(0.45, 0, 0.1, 1);
-}
-.bd-fab[data-open] svg {
-  rotate: 45deg;
-}
-.bd-capture {
-  position: absolute;
-  z-index: 4;
-  display: grid;
-  gap: 12px;
-  width: 316px;
-  padding: 16px;
-  border-radius: 18px;
-}
-.bd-capture__title {
+.bd-cap[data-open] .bd-cap__fab {
+  right: 10px;
+  bottom: 10px;
+  width: 32px;
+  height: 32px;
+  border-radius: 16px;
+  background: rgba(74, 63, 53, 0.07);
   color: var(--ss-text-strong);
-  font-family: var(--qd-serif);
-  font-size: 15px;
-  font-weight: 700;
-  line-height: 20px;
 }
-.bd-capture__row {
+.bd-cap[data-open] .bd-cap__fab,
+.bd-cap[data-open] .bd-cap__fab svg {
+  transition-delay: 0ms;
+}
+.bd-cap[data-open] .bd-cap__fab[data-hover] {
+  background: rgba(74, 63, 53, 0.12);
+}
+.bd-cap[data-open] .bd-cap__fab svg {
+  rotate: 45deg;
+  scale: 0.88;
+}
+
+.bd-cap__head {
+  position: absolute;
+  top: var(--cap-pad);
+  left: var(--cap-pad);
+  right: var(--cap-pad);
   display: flex;
   align-items: center;
-  gap: 8px;
+  justify-content: space-between;
+  height: 26px;
 }
-.bd-capture .ss-field {
-  flex: 1;
+.bd-cap__title {
+  font-family: ui-serif, Georgia, Cambria, 'Times New Roman', Times, serif;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 20px;
+  white-space: nowrap;
+}
+/* What is being saved: a link today. It belongs to the link step and goes with it */
+.bd-cap__kind {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 9px;
+  background: rgba(149, 126, 94, 0.11);
+  font-size: 10.5px;
+  font-weight: 500;
+  transition: opacity 160ms ease-out;
+}
+.bd-cap[data-review] .bd-cap__kind {
+  opacity: 0;
+}
+.bd-cap__kind span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 6px;
+  color: var(--ss-text-faint);
+}
+.bd-cap__kind span[data-on] {
+  background: #fff;
+  color: var(--ss-text-strong);
+  box-shadow: 0 1px 2px rgba(40, 30, 20, 0.12);
+}
+.bd-cap__kind svg {
+  width: 11px;
+  height: 11px;
+}
+
+/* The two steps share one place under the heading. One fades out as the other comes in, while the panel takes its new height */
+.bd-cap__step {
+  position: absolute;
+  top: var(--cap-top);
+  left: var(--cap-pad);
+  right: var(--cap-pad);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  opacity: 0;
+  transition: opacity 130ms ease-out;
+}
+.bd-cap__step > * {
+  width: 100%;
+}
+.bd-cap__step[data-on] {
+  opacity: 1;
+  transition: opacity 240ms ease-out 100ms;
+}
+.bd-cap__link .ss-field__box {
+  gap: 9px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow:
+    inset 0 0 0 1px rgba(149, 126, 94, 0.3),
+    0 0 0 0 transparent;
+  font-size: 13px;
+}
+.bd-cap__link[data-focused] .ss-field__box {
+  box-shadow:
+    inset 0 0 0 1px rgba(149, 126, 94, 0.75),
+    0 0 0 3px rgba(149, 126, 94, 0.14);
+}
+.bd-cap__link svg {
+  flex: none;
+  color: var(--ss-text-faint);
+}
+.bd-cap__step > .bd-cap__more {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  height: 22px;
+  margin-top: 8px;
+  color: var(--ss-text);
+  font-size: 11.5px;
+  font-weight: 500;
+}
+.bd-cap__more svg {
+  width: 13px;
+  height: 13px;
+}
+
+.bd-cap__preview {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: var(--cap-thumb);
+}
+.bd-cap__thumb {
+  width: var(--cap-thumb);
+  height: var(--cap-thumb);
+  aspect-ratio: auto;
+  border-radius: 10px;
+  box-shadow: inset 0 0 0 1px rgba(40, 30, 20, 0.07);
+}
+.bd-cap__words {
+  display: grid;
+  gap: 5px;
   min-width: 0;
 }
-.bd-capture .ss-field__box {
-  height: 36px;
-  font-size: 13px;
+.bd-cap__name {
+  overflow: hidden;
+  color: #1f1b18;
+  font-size: 13.5px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.bd-capture .ss-button {
-  height: 36px;
-  padding-inline: 14px;
+.bd-cap__site {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  height: 18px;
+  color: rgba(74, 63, 53, 0.62);
+  font-size: 11px;
+  white-space: nowrap;
+}
+.bd-cap__ai {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 18px;
+  padding: 0 7px 0 6px;
+  border-radius: 9px;
+  background: rgba(149, 126, 94, 0.14);
+  color: #6a573d;
+  font-size: 10px;
+  font-weight: 600;
+}
+.bd-cap__ai svg {
+  width: 10px;
+  height: 10px;
+}
+.bd-cap__tags {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  height: var(--cap-tags);
+  margin-top: 10px;
+  padding: 0 5px;
   border-radius: 10px;
-  font-size: 13px;
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(149, 126, 94, 0.28);
+}
+.bd-cap__tag {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 4px;
+  height: 22px;
+  padding: 0 7px 0 9px;
+  border-radius: 11px;
+  background: rgba(149, 126, 94, 0.15);
+  color: #6a573d;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.bd-cap__tag svg {
+  width: 9px;
+  height: 9px;
+  opacity: 0.6;
+}
+.bd-cap__add {
+  flex: 1;
+  min-width: 0;
+  margin-right: 9px;
+  padding-left: 4px;
+  overflow: hidden;
+  color: var(--ss-text-faint);
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* The actions keep their place at the foot, clear of the close mark */
+.bd-cap__acts {
+  position: absolute;
+  left: var(--cap-pad);
+  right: 50px;
+  bottom: 10px;
+  display: flex;
+  height: 32px;
+}
+.bd-cap__acts .ss-button {
+  border-radius: 10px;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+.bd-cap__acts .ss-button[data-variant='secondary'] {
+  background: #fff;
+  box-shadow: inset 0 0 0 1px rgba(149, 126, 94, 0.32);
+}
+.bd-cap__acts .bd-cap__go {
+  flex: 1;
+  min-width: 0;
+  transition:
+    transform 180ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 160ms ease,
+    opacity 160ms ease-out;
+}
+.bd-cap__go .ss-button__label {
+  display: flex;
+  align-items: center;
+  text-box: none;
+}
+/* The mark before the words: sparkles, or the spinner while Query works. The two share the slot, and
+   the slot shuts, taking its gap with it, when the action has no mark */
+.bd-cap__mark {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 0;
+  height: 14px;
+  margin-right: 0;
+  opacity: 0;
+  scale: 0.6;
+  transition:
+    width 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 160ms ease,
+    scale 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.bd-cap__mark[data-show] {
+  width: 14px;
+  margin-right: 7px;
+  opacity: 1;
+  scale: 1;
+}
+.bd-cap__mark > svg {
+  grid-area: 1 / 1;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  transition:
+    opacity 180ms ease-out,
+    scale 180ms ease-out,
+    filter 180ms ease-out;
+}
+.bd-cap__mark > .ss-spinner,
+.bd-cap__mark[data-busy] > .lucide {
+  opacity: 0;
+  scale: 0.25;
+  filter: blur(4px);
+}
+.bd-cap__mark[data-busy] > .ss-spinner {
+  opacity: 1;
+  scale: 1;
+  filter: none;
+}
+/* Nothing to read yet */
+.bd-cap__go[data-off] {
+  opacity: 0.5;
+}
+/* "Back" opens its own width beside the main action, which gives the room up as it does */
+.bd-cap__back {
+  display: grid;
+  flex: none;
+  grid-template-columns: 0fr;
+  margin-right: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    grid-template-columns var(--cap-ms) var(--cap-ease),
+    margin var(--cap-ms) var(--cap-ease),
+    opacity 160ms ease-out,
+    visibility 0s linear var(--cap-ms);
+}
+.bd-cap__back[data-show] {
+  grid-template-columns: 1fr;
+  margin-right: 8px;
+  opacity: 1;
+  visibility: visible;
+  transition:
+    grid-template-columns var(--cap-ms) var(--cap-ease),
+    margin var(--cap-ms) var(--cap-ease),
+    opacity 220ms ease-out 80ms,
+    visibility 0s;
+}
+.bd-cap__back > .ss-button {
+  min-width: 0;
+  overflow: hidden;
 }
 
 /* Narrow: the window is wider than the column and runs off its right, the saves are rows.
@@ -382,8 +776,11 @@
 .bd .ss-stage[data-layout='compact'] .bd-tabs {
   height: 46px;
 }
-.bd .ss-stage[data-layout='compact'] .bd-capture {
-  width: 302px;
+/* The review step stops under the page's name here: a smaller picture and a slimmer row of tags */
+.bd .ss-stage[data-layout='compact'] .bd-cap {
+  --cap-w: 302px;
+  --cap-thumb: 58px;
+  --cap-tags: 30px;
 }
 /* A smaller picture here, so no row's words run under the add button */
 .bd .ss-stage[data-layout='compact'] .qd-card[data-rows] .qd-thumb {

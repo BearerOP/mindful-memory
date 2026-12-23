@@ -1,22 +1,35 @@
-import { LayoutGrid, Link2, List, LogOut, Plus, Search, Settings, Share2, X } from 'lucide-react';
-import { Button, Field, Popover, Stage, Window, type Act } from '@/components/stageshow/kit';
+import { ArrowLeft, ChevronDown, Image as ImageIcon, LayoutGrid, Link as LinkIcon, List, LogOut, Plus, Search, Settings, Share2, Sparkles, X } from 'lucide-react';
+import { Button, Field, Roll, Spinner, Stage, Window, type Act } from '@/components/stageshow/kit';
 import '@/components/stageshow/look-query.css';
-import { QCard, SAVED, type Saved } from './parts';
+import { QCard, SAVED, Thumb, type Saved } from './parts';
 import './demos.css';
 
 /**
- * Query in use: a link is pasted and lands in the library as a card, then a question in plain
- * words brings an older save to the front. Built on the Stageshow kit; nothing here talks to the API.
+ * Query in use: a link is pasted, read and kept, and lands in the library as a card; then a question
+ * in plain words brings an older save to the front. Built on the Stageshow kit; nothing here talks to the API.
  *
  * `variant` is where it sits: `hero` is the wide picture on the landing page, `side` the panel beside
  * the sign-in form.
  */
 
-type S = { dialog: boolean; url: string; saving: boolean; added: boolean; asking: boolean; query: string; found: boolean };
+type S = {
+  /** The capture panel: open, reading the link, at its review step, saving. */
+  open: boolean;
+  url: string;
+  reading: boolean;
+  review: boolean;
+  saving: boolean;
+  added: boolean;
+  asking: boolean;
+  query: string;
+  found: boolean;
+};
 
-const initial: S = { dialog: false, url: '', saving: false, added: false, asking: false, query: '', found: false };
+const initial: S = { open: false, url: '', reading: false, review: false, saving: false, added: false, asking: false, query: '', found: false };
 
 const LINK = 'typenotes.blog/fonts';
+/** What reading the link comes back with, beside the title and the picture of the card it becomes. */
+const TAGS = ['typography', 'performance'];
 const QUESTION = 'how to sleep better';
 const NEW: Saved = SAVED.fonts;
 const FOUND: Saved = SAVED.sleep;
@@ -39,24 +52,34 @@ function placeOf(id: string, s: S, library: Saved[]): number {
 async function script(a: Act<S>) {
   await a.wait(700);
 
-  // Save: open the capture panel, paste, save. The card lands first in the library.
+  // Save: the + grows into the capture panel with its link field ready. Paste, let Query read the
+  // link, look at what it found, keep it. The panel goes back into the + and the card lands first.
   await a.move('fab');
   await a.wait(200);
   await a.click();
-  await a.set({ dialog: true });
-  await a.wait(450);
-  await a.click({ at: 'url', x: 0.7, y: 0.5 });
+  await a.set({ open: true });
+  a.mark('open');
+  await a.wait(560);
   await a.key('cmd+v');
   await a.set({ url: LINK });
-  await a.wait(500);
-  await a.click({ at: 'save', x: 0.5, y: 0.7 });
+  await a.wait(420);
+  await a.click({ at: 'go', x: 0.86, y: 0.68 });
+  await a.set({ reading: true });
+  await a.wait(900);
+  await a.set({ reading: false, review: true });
+  a.mark('review');
+  await a.wait(1400);
+  // The same button, now "Save to brain", still under the pointer
+  await a.click();
   await a.set({ saving: true });
-  await a.wait(700);
-  await a.set({ dialog: false });
-  await a.set({ added: true, saving: false });
+  await a.wait(650);
+  await a.set({ open: false });
+  await a.set({ added: true });
   a.mark('saved');
   await a.move('rest');
-  await a.wait(1300);
+  // The form is emptied once it is out of sight
+  await a.set({ url: '', review: false, saving: false });
+  await a.wait(900);
 
   // Find: ask in plain words. The save that answers it comes to the front.
   await a.click({ at: 'search', x: 0.82, y: 0.5 });
@@ -71,7 +94,7 @@ async function script(a: Act<S>) {
 
   // Clearing the question puts the library back as it was
   await a.click('clear');
-  await a.set({ query: '', found: false, asking: false, added: false, url: '' });
+  await a.set({ query: '', found: false, asking: false, added: false });
   await a.move('rest');
   await a.wait(1100);
 }
@@ -83,8 +106,8 @@ export function BrainDemo({ variant = 'hero' }: { variant?: Variant }) {
   const width = hero ? 1024 : 640;
   const height = hero ? 640 : 620;
   const compactHeight = 350;
-  // The add button and its panel hang from the bottom right of what is in view
-  const fab = (compact: boolean) => (compact ? { right: 28, bottom: 18 } : hero ? { right: 80, bottom: 24 } : { right: 36, bottom: 24 });
+  // The add button hangs from the bottom right of what is in view, and the panel grows out of it
+  const fab = (compact: boolean) => (compact ? { right: 28, bottom: 14 } : hero ? { right: 80, bottom: 40 } : { right: 36, bottom: 38 });
   const rest = hero ? { x: 800, y: 196 } : { x: 568, y: 150 };
 
   return (
@@ -110,6 +133,8 @@ export function BrainDemo({ variant = 'hero' }: { variant?: Variant }) {
           <>
             <Window url="query.bearerop.in/brain" className="bd-window">
               <div className="bd-app">
+                {/* The page is dimmed while the panel is open, as it is in the app */}
+                <span className="bd-scrim" data-on={s.open ? '' : undefined} />
                 <div className="bd-head">
                   <span className="bd-logo">
                     <img src="/logo.svg" alt="" width={18} height={18} />
@@ -175,18 +200,99 @@ export function BrainDemo({ variant = 'hero' }: { variant?: Variant }) {
               </div>
             </Window>
 
-            <span className="bd-fab" data-target="fab" data-cursor="pointer" data-open={s.dialog ? '' : undefined} style={corner}>
-              <Plus size={20} strokeWidth={2} />
-            </span>
-            <Popover show={s.dialog} origin="bottom right" className="bd-capture" style={{ right: corner.right, bottom: corner.bottom + 58 }}>
-              <div className="bd-capture__title">Capture new resource</div>
-              <div className="bd-capture__row">
-                <Field value={s.url} placeholder="Paste a link" focused={s.dialog && !s.saving} leading={<Link2 size={14} strokeWidth={1.75} />} box={{ 'data-target': 'url', 'data-cursor': 'ibeam', 'data-snap': '' }} />
-                <Button variant="primary" data-target="save">
-                  {s.saving ? 'Saving' : 'Save'}
-                </Button>
+            {/* The + and the panel are one element, as in the app: closed it is the round button, open it is the panel,
+                and the + turns to become the close mark in the same corner */}
+            <div className="bd-cap" data-open={s.open ? '' : undefined} data-review={s.review ? '' : undefined} style={corner}>
+              <div className="bd-cap__in">
+                {/* The heading and the step under it move as one when the panel takes the review step's height */}
+                <div className="bd-cap__rise">
+                  <div className="bd-cap__head">
+                    <span className="bd-cap__title">
+                      <Roll variant="fade">{s.review ? 'Review and save' : 'Save a link'}</Roll>
+                    </span>
+                    <span className="bd-cap__kind">
+                      <span data-on>
+                        <LinkIcon />
+                        Link
+                      </span>
+                      <span>
+                        <ImageIcon />
+                        Image
+                      </span>
+                    </span>
+                  </div>
+
+                  <div className="bd-cap__step" data-on={s.review ? undefined : ''}>
+                    <Field
+                      className="bd-cap__link"
+                      value={s.url}
+                      placeholder="Paste a link"
+                      focused={s.open && !s.review && !s.reading}
+                      leading={<LinkIcon size={15} strokeWidth={1.75} />}
+                      box={{ 'data-snap': '' }}
+                    />
+                    <span className="bd-cap__more">
+                      <ChevronDown />
+                      Add details
+                    </span>
+                  </div>
+
+                  <div className="bd-cap__step" data-on={s.review ? '' : undefined}>
+                    <div className="bd-cap__preview">
+                      <Thumb art={NEW.art} className="bd-cap__thumb" />
+                      <div className="bd-cap__words">
+                        <span className="bd-cap__name">{NEW.title}</span>
+                        <span className="bd-cap__site">
+                          {NEW.host}
+                          <span className="bd-cap__ai">
+                            <Sparkles />
+                            AI read
+                          </span>
+                        </span>
+                      </div>
+                    </div>
+                    <div className="bd-cap__tags">
+                      {TAGS.map((tag) => (
+                        <span key={tag} className="bd-cap__tag">
+                          {tag}
+                          <X />
+                        </span>
+                      ))}
+                      <span className="bd-cap__add">Add a tag</span>
+                    </div>
+                    <span className="bd-cap__more">
+                      <ChevronDown />
+                      More details
+                    </span>
+                  </div>
+                </div>
+
+                <div className="bd-cap__acts">
+                  <span className="bd-cap__back" data-show={s.review ? '' : undefined}>
+                    <Button size="large" icon={<ArrowLeft />}>
+                      Back
+                    </Button>
+                  </span>
+                  <Button
+                    variant="primary"
+                    size="large"
+                    className="bd-cap__go"
+                    data-target="go"
+                    data-off={!s.review && !s.url ? '' : undefined}
+                  >
+                    {/* One slot for the mark: the sparkles give way to the spinner in it, and it shuts while there is nothing to wait for */}
+                    <span className="bd-cap__mark" data-show={!s.review || s.saving ? '' : undefined} data-busy={s.reading || s.review ? '' : undefined}>
+                      <Sparkles />
+                      <Spinner />
+                    </span>
+                    <Roll variant="fade">{s.saving ? 'Saving…' : s.review ? 'Save to brain' : s.reading ? 'Reading the link…' : 'Read link'}</Roll>
+                  </Button>
+                </div>
               </div>
-            </Popover>
+              <span className="bd-cap__fab" data-target="fab" data-cursor="pointer">
+                <Plus size={20} strokeWidth={2} />
+              </span>
+            </div>
             <span data-target="rest" style={{ position: 'absolute', left: compact ? 250 : rest.x, top: compact ? 84 : rest.y }} />
           </>
         );
