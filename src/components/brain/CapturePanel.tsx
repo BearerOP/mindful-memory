@@ -1,16 +1,19 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, Image as ImageIcon, Link as LinkIcon, Loader2, Plus, ScanText, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Image as ImageIcon, ImagePlus, Link as LinkIcon, Loader2, Plus, ScanText, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { contentApi, extractApi, type Content } from '@/lib/api';
-import { INTENTS, SENTIMENTS, SOURCE_TYPES, useCapture, type Capture, type CaptureServices } from '@/hooks/useCapture';
+import { INTENTS, SENTIMENTS, SOURCE_TYPES, useCapture, type Capture, type CaptureKind, type CaptureServices } from '@/hooks/useCapture';
+import { notify } from '@/lib/notify';
+import { PICTURE_TYPES, pastedPicture, pictureIn } from '@/lib/picture';
+import { linkIn } from '@/lib/urls';
 import { TactileButton } from '@/components/craft/tactile-button';
 import { playSound } from '@/components/ui/sound';
-import { hostOf } from './content';
+import { sourceOf } from './content';
 import './capture-panel.css';
 
 /**
- * Saving a link, and changing a save, in a panel that grows out of the + button.
+ * Saving a link or a picture, and changing a save, in a panel that grows out of the + button.
  * The button and the panel are one element: closed it is the round button in the page's corner,
  * open it is the panel, and the + turns to become the close mark in the same place.
  */
@@ -22,6 +25,9 @@ interface CapturePanelProps {
   /** After a save or an update has gone through. */
   onSaved?: () => void;
 }
+
+/** How pasting is written on this computer. */
+const PASTE_KEYS = /Mac|iPhone|iPad/.test(navigator.platform) ? '⌘V' : 'Ctrl+V';
 
 export function CapturePanel({ open, onOpenChange, editing = null, onSaved }: CapturePanelProps) {
   const { getToken } = useAuth();
@@ -61,9 +67,34 @@ export function CapturePanel({ open, onOpenChange, editing = null, onSaved }: Ca
   const close = () => onOpenChange(false);
   const save = async () => { if (await capture.save()) close(); };
 
+  // Cmd+V, or Ctrl+V, anywhere on the page: a link opens the panel and is read at once. A picture
+  // opens it too, but waits for "Read image", since reading it is what puts it at a public address
+  const paste = (event: ClipboardEvent) => {
+    // In a field, what is pasted belongs to the field. Another dialog or menu has the page to itself
+    if (event.defaultPrevented || (event.target instanceof Element && event.target.closest('input, textarea, select, [contenteditable="true"]'))) return;
+    if (document.querySelector('[role="dialog"]:not(.cp-shell), [role="alertdialog"], [role="menu"]')) return;
+    // On the review there is something to save first
+    if (capture.step !== 'input' || capture.isReading) return;
+    const link = event.clipboardData?.files.length ? null : linkIn(event.clipboardData?.getData('text/plain') ?? '');
+    // In the open panel the picture's own field takes it (see PictureField)
+    const picture = open ? null : pastedPicture(event.clipboardData);
+    if (!link && !picture) return;
+    event.preventDefault();
+    onOpenChange(true);
+    if (link) capture.read(link);
+    else if (picture) capture.takePicture(picture);
+  };
+  const onPaste = useRef(paste);
+  onPaste.current = paste;
+  useEffect(() => {
+    const listen = (event: ClipboardEvent) => onPaste.current(event);
+    document.addEventListener('paste', listen);
+    return () => document.removeEventListener('paste', listen);
+  }, []);
+
   return (
-    <CaptureShell capture={capture} open={open} onOpenChange={onOpenChange} label={capture.editing ? 'Edit resource' : 'Save a link'} returnFocus={returnFocus} wide={capture.step !== 'input'}>
-      <Corner c={capture} onSave={save} onClose={close} />
+    <CaptureShell capture={capture} open={open} onOpenChange={onOpenChange} label={capture.editing ? 'Edit resource' : capture.kind === 'image' ? 'Save an image' : 'Save a link'} returnFocus={returnFocus} wide={capture.step !== 'input'} hint={`Add a resource, or paste a link with ${PASTE_KEYS}`}>
+      <Corner c={capture} open={open} onSave={save} onClose={close} />
     </CaptureShell>
   );
 }
@@ -81,11 +112,13 @@ interface CaptureShellProps {
   tall?: boolean;
   /** Room for what was read: the review step's picture and summary. On a phone the panel is already as wide as it goes. */
   wide?: boolean;
+  /** Said by the + button when the pointer rests on it. */
+  hint?: string;
   children: React.ReactNode;
 }
 
 /** The button that becomes the panel: the growing, the focus, the page held still behind it, and the phone sheet. */
-export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, variant, tall, wide, children }: CaptureShellProps) {
+export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, variant, tall, wide, hint, children }: CaptureShellProps) {
   const shell = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const fab = useRef<HTMLButtonElement>(null);
@@ -215,7 +248,7 @@ export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, 
         <div ref={body} className="cp-body" {...(open ? {} : { inert: '' })}>
           {children}
         </div>
-        <button ref={fab} type="button" className="cp-fab" data-slot="capture-trigger" aria-label={open ? 'Close' : 'Add a resource'} aria-expanded={open} onClick={() => onOpenChange(!open)}>
+        <button ref={fab} type="button" className="cp-fab" data-slot="capture-trigger" aria-label={open ? 'Close' : 'Add a resource'} title={open ? undefined : hint} aria-expanded={open} onClick={() => onOpenChange(!open)}>
           <Plus />
         </button>
       </div>
@@ -223,7 +256,7 @@ export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, 
   );
 }
 
-export type DrawingProps = { c: Capture; onSave: () => void; onClose: () => void };
+export type DrawingProps = { c: Capture; open?: boolean; onSave: () => void; onClose: () => void };
 
 /* ── The parts of the panel ── */
 
@@ -311,12 +344,129 @@ export function More({ label, children }: { label: string; children: React.React
   );
 }
 
-export const Kind = () => (
+const KINDS = [
+  { id: 'link', label: 'Link', icon: LinkIcon },
+  { id: 'image', label: 'Image', icon: ImageIcon },
+] as const satisfies readonly { id: CaptureKind; label: string; icon: unknown }[];
+
+export const Kind = ({ c }: { c: Capture }) => (
   <div className="cp-kind" role="group" aria-label="What to save">
-    <span className="cp-kind__item" data-on="" aria-current="true"><LinkIcon />Link</span>
-    <span className="cp-kind__item" aria-disabled="true"><ImageIcon />Image<small>Coming soon</small></span>
+    {KINDS.map(({ id, label, icon: Icon }) => (
+      // One of two is chosen, which has its own sound: not a switch going on or off
+      <button key={id} type="button" className="cp-kind__item" data-sound="select" data-on={c.kind === id ? '' : undefined} aria-pressed={c.kind === id} disabled={c.isReading} onClick={() => c.setKind(id)}>
+        <Icon />{label}
+      </button>
+    ))}
   </div>
 );
+
+/**
+ * Where a picture is put: chosen in the file window, dropped, or pasted. It is one size empty and
+ * full, so nothing under it moves. While the panel is open a picture can be dropped or pasted
+ * anywhere on the page, the link field included: the panel turns to Image and takes it.
+ */
+export function PictureField({ c, open }: { c: Capture; open: boolean }) {
+  const field = useRef<HTMLDivElement>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const choose = useRef<HTMLButtonElement>(null);
+  const [over, setOver] = useState(false);
+  const ready = c.step === 'input' && !c.isReading;
+  const now = useRef({ ready, take: c.takePicture });
+  now.current = { ready, take: c.takePicture };
+
+  useEffect(() => {
+    if (!open) return;
+    let leaving = 0;
+    const holdsFiles = (event: DragEvent) => !!event.dataTransfer?.types.includes('Files');
+    const onDragOver = (event: DragEvent) => {
+      if (!holdsFiles(event)) return;
+      // Also when it cannot be taken: a file let go on a page opens in its place, and the review with it is gone
+      event.preventDefault();
+      event.dataTransfer!.dropEffect = now.current.ready ? 'copy' : 'none';
+      if (!now.current.ready) return;
+      setOver(true);
+      // This event repeats for as long as the file is over the page, and there is no sure one for its leaving
+      window.clearTimeout(leaving);
+      leaving = window.setTimeout(() => setOver(false), 500);
+    };
+    const onDrop = (event: DragEvent) => {
+      if (!holdsFiles(event)) return;
+      event.preventDefault();
+      window.clearTimeout(leaving);
+      setOver(false);
+      if (!now.current.ready) return;
+      const file = pictureIn(event.dataTransfer?.files);
+      if (file) now.current.take(file);
+      else notify.error({ title: 'Not a picture', description: 'Drop a PNG, JPEG, WebP or GIF.' });
+    };
+    const onPaste = (event: ClipboardEvent) => {
+      const file = pastedPicture(event.clipboardData);
+      if (!file || !now.current.ready || event.defaultPrevented) return;
+      event.preventDefault();
+      now.current.take(file);
+    };
+    document.addEventListener('dragover', onDragOver);
+    document.addEventListener('drop', onDrop);
+    document.addEventListener('paste', onPaste);
+    return () => {
+      window.clearTimeout(leaving);
+      setOver(false);
+      document.removeEventListener('dragover', onDragOver);
+      document.removeEventListener('drop', onDrop);
+      document.removeEventListener('paste', onPaste);
+    };
+  }, [open]);
+
+  // What was pressed or typed in to add the picture is gone once it is in, and focus with it. It goes
+  // on to "Read image", so Enter carries on. Someone writing a note meanwhile is left to it
+  const { picture } = c;
+  useEffect(() => {
+    const shell = field.current?.closest('.cp-shell');
+    if (!open || !picture || !shell) return;
+    const at = document.activeElement;
+    if (at && shell.contains(at) && !field.current?.contains(at) && !at.closest('[inert]') && !at.closest('.cp-kind')) return;
+    shell.querySelector<HTMLElement>('[data-autofocus]')?.focus({ preventScroll: true });
+  }, [open, picture]);
+
+  return (
+    <div ref={field} className="cp-pic" data-over={over ? '' : undefined}>
+      <input
+        ref={input}
+        type="file"
+        accept={PICTURE_TYPES.join(',')}
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          // Emptied, so that choosing the same file again is still a change
+          event.target.value = '';
+          if (file) c.takePicture(file);
+        }}
+      />
+      {c.picture ? (
+        <>
+          <img key={c.picture.url} src={c.picture.url} alt="The picture to save" draggable={false} />
+          <button
+            type="button"
+            className="cp-pic__remove"
+            data-slot="picture-remove"
+            aria-label="Remove the picture"
+            disabled={c.isReading}
+            onClick={(event) => { c.dropPicture(); if (byKey(event)) requestAnimationFrame(() => choose.current?.focus({ preventScroll: true })); }}
+          >
+            <X />
+          </button>
+        </>
+      ) : (
+        <button ref={choose} type="button" className="cp-pic__choose" data-sound="tick" disabled={c.isPreparing} onClick={() => input.current?.click()}>
+          {c.isPreparing ? <Loader2 className="cp-spin" /> : <ImagePlus />}
+          <span>{c.isPreparing ? 'Opening the picture…' : over ? 'Drop it to add it' : 'Choose a picture'}</span>
+          {/* A finger has nothing to drop, and seldom anything to paste */}
+          <small><span className="cp-pic__desk">or drop or paste one here</span><span className="cp-pic__touch">a photo or a screenshot</span></small>
+        </button>
+      )}
+    </div>
+  );
+}
 
 export const AiRead = () => <span className="cp-ai"><Sparkles />AI read</span>;
 
@@ -405,13 +555,13 @@ export const Notes = ({ c }: { c: Capture }) => (
   </label>
 );
 
-/** The link field. Enter reads the link; so does pasting one, where `readOnPaste` is set. */
+/** The link field. Enter reads the link; so does pasting one into the empty field, where `readOnPaste` is set. */
 export function LinkInput({ c, readOnPaste, className = 'cp-link__input' }: { c: Capture; readOnPaste?: boolean; className?: string }) {
   return (
     <input
       id="url"
       className={className}
-      data-autofocus=""
+      data-autofocus={c.kind === 'link' ? '' : undefined}
       type="url"
       inputMode="url"
       autoComplete="off"
@@ -424,11 +574,11 @@ export function LinkInput({ c, readOnPaste, className = 'cp-link__input' }: { c:
       onChange={(event) => c.setUrl(event.target.value)}
       onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); c.read(); } }}
       onPaste={readOnPaste ? (event) => {
-        const pasted = event.clipboardData.getData('text').trim();
-        if (!pasted || /\s/.test(pasted) || c.url) return;
+        // Anything but a link goes into the field as it would anywhere
+        const link = event.clipboardData.files.length ? null : linkIn(event.clipboardData.getData('text'));
+        if (!link || c.url) return;
         event.preventDefault();
-        c.setUrl(pasted);
-        c.read(pasted);
+        c.read(link);
       } : undefined}
     />
   );
@@ -517,7 +667,9 @@ export function Details({ c, summary = true }: { c: Capture; summary?: boolean }
 export function Preview({ c, large = false }: { c: Capture; large?: boolean }) {
   const m = c.metadata;
   const [failed, setFailed] = useState<string | null>(null);
-  const picture = m?.preview_image && m.preview_image !== failed ? m.preview_image : null;
+  // The person's own picture is already in this tab: it is shown from here, not fetched back from the server
+  const source = (c.kind === 'image' && c.picture?.url) || m?.preview_image;
+  const picture = m && source && source !== failed ? source : null;
   return (
     <div className="cp-preview" data-large={large && picture ? '' : undefined}>
       <div className="cp-preview__thumb">
@@ -532,7 +684,7 @@ export function Preview({ c, large = false }: { c: Capture; large?: boolean }) {
           <div className="cp-preview__title cp-preview__bars"><span className="shimmer" /><span className="shimmer" /></div>
         )}
         {/* The mark is only there when the AI did read the link: not after a read that failed, and not when editing */}
-        <p className="cp-preview__site">{m ? <><span>{hostOf(c.url)}</span>{c.aiRead && <AiRead />}</> : 'Reading the link…'}</p>
+        <p className="cp-preview__site">{m ? <><span>{sourceOf({ link: c.kind === 'image' ? m.preview_image ?? '' : c.url, extractedMetadata: m })}</span>{c.aiRead && <AiRead />}</> : 'Reading the link…'}</p>
       </div>
     </div>
   );
@@ -540,6 +692,8 @@ export function Preview({ c, large = false }: { c: Capture; large?: boolean }) {
 
 export function Actions({ c, onSave, onClose }: DrawingProps) {
   const saving = c.step === 'saving';
+  const what = c.kind === 'image' ? 'image' : 'link';
+  const given = c.kind === 'image' ? !!c.picture : !!c.url.trim();
   // 14px like the rest of the panel, in the panel's ink, with icons to suit
   const quiet = 'text-sm font-semibold text-[#4a3f35]';
   const main = 'w-full flex-1 text-sm font-semibold';
@@ -549,12 +703,13 @@ export function Actions({ c, onSave, onClose }: DrawingProps) {
         // The reading makes its own sound as it starts, whether it was asked for here, with Enter or by a paste
         <TactileButton
           className={main}
+          data-autofocus={c.kind === 'image' ? '' : undefined}
           data-sound="none"
-          disabled={!c.url.trim() || c.isReading}
+          disabled={!given || c.isReading}
           iconStart={c.isReading ? <Loader2 className="cp-spin size-4" /> : <ScanText className="size-4" />}
           onClick={() => c.read()}
         >
-          {c.isReading ? 'Reading the link…' : 'Read link'}
+          {c.isReading ? `Reading the ${what}…` : `Read ${what}`}
         </TactileButton>
       ) : (
         <>
@@ -580,20 +735,25 @@ export function Actions({ c, onSave, onClose }: DrawingProps) {
   );
 }
 
-/* ── The panel itself: a heading, a middle that scrolls, and the actions. The link field and one
-      action at first; the rest behind "Add details" and, once the link is read, "More details" ── */
-export function Corner({ c, onSave, onClose }: DrawingProps) {
+/* ── The panel itself: a heading, a middle that scrolls, and the actions. The link or the picture and one
+      action at first; the rest behind "Add details" and, once it is read, "More details" ── */
+export function Corner({ c, open = false, onSave, onClose }: DrawingProps) {
   const review = c.step !== 'input';
+  const subject = (c.kind === 'image' && c.picture?.url) || c.url;
   return (
     <div className="cp-pad">
       <div className="cp-head">
-        <h2 className="cp-title">{c.editing ? 'Edit resource' : review ? 'Review and save' : 'Save a link'}</h2>
-        {!review && <Kind />}
+        <h2 className="cp-title">{c.editing ? 'Edit resource' : review ? 'Review and save' : c.kind === 'image' ? 'Save an image' : 'Save a link'}</h2>
+        {!review && <Kind c={c} />}
       </div>
       <Scroll>
         <Reveal open={!review}>
           <div className="cp-stack">
-            <label className="cp-link"><LinkIcon /><LinkInput c={c} /></label>
+            {/* One gives way to the other, and the panel grows to the picture's height */}
+            <div>
+              <Reveal open={c.kind === 'link'}><label className="cp-link"><LinkIcon /><LinkInput c={c} readOnPaste /></label></Reveal>
+              <Reveal open={c.kind === 'image'}><PictureField c={c} open={open} /></Reveal>
+            </div>
             <More label="Add details">
               <div className="cp-f"><span>Tags <i>(optional)</i></span><Tags tags={c.inputTags} onAdd={c.addInputTag} onRemove={c.removeInputTag} /></div>
               <Notes c={c} />
@@ -604,9 +764,9 @@ export function Corner({ c, onSave, onClose }: DrawingProps) {
           <div className="cp-stack">
             <Preview c={c} large />
             <Summary c={c} />
-            {/* A new link starts with its tags folded again */}
-            <div className="cp-f"><span>Tags</span><Tags key={c.url} tags={c.metadata?.tags ?? []} onAdd={c.addTag} onRemove={c.removeTag} fold={8} /></div>
-            <More key={`more ${c.url}`} label="More details"><Details c={c} summary={false} /></More>
+            {/* A new link or picture starts with its tags folded again */}
+            <div className="cp-f"><span>Tags</span><Tags key={subject} tags={c.metadata?.tags ?? []} onAdd={c.addTag} onRemove={c.removeTag} fold={8} /></div>
+            <More key={`more ${subject}`} label="More details"><Details c={c} summary={false} /></More>
           </div>
         </Reveal>
       </Scroll>
