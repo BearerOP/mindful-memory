@@ -85,7 +85,7 @@ export default {
         "3xl": "calc(var(--radius) + 8px)",
       },
       fontFamily: {
-        sans: ["Inter", "system-ui", "sans-serif"],
+        sans: ["Figtree", "Figtree Fallback", "system-ui", "sans-serif"],
         highlight: ["HouseOfMontagueDEMO", "HouseOfMontague Fallback", "Georgia", "serif"],
       },
       keyframes: {

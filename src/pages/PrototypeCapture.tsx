@@ -5,6 +5,7 @@ import { LayoutGrid, List, LogOut, Search, Settings, Share2 } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { FilterBar } from '@/components/brain/FilterBar';
+import { kindsIn } from '@/components/brain/content';
 import { CapturePanel, type CaptureVariant } from '@/components/proto/CapturePanel';
 import { SaveCard, type CardVariant } from '@/components/proto/SaveCard';
 import type { CaptureServices } from '@/hooks/useCapture';
@@ -94,7 +95,7 @@ export default function PrototypeCapture() {
                   </div>
                 </div>
                 <div className="flex justify-center">
-                  <FilterBar selectedType={selectedType} onTypeChange={setSelectedType} selectedTags={[]} onTagsChange={() => {}} isHeroVariant />
+                  <FilterBar types={kindsIn(saves)} selectedType={selectedType} onTypeChange={setSelectedType} selectedTags={[]} onTagsChange={() => {}} isHeroVariant />
                 </div>
               </div>
             </section>

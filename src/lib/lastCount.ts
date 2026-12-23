@@ -26,3 +26,23 @@ export function saveLastCount(list: string, count: number): void {
     // Storage can be full or turned off. The page then falls back to its default count
   }
 }
+
+/** The filters the brain page had on the last visit, shown until the saves are in so the row is already the right one. */
+const KINDS_KEY = 'query:last-kinds';
+
+export function readLastKinds(): string[] {
+  try {
+    const stored = JSON.parse(localStorage.getItem(KINDS_KEY) || '[]');
+    return Array.isArray(stored) ? stored : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveLastKinds(kinds: string[]): void {
+  try {
+    localStorage.setItem(KINDS_KEY, JSON.stringify(kinds));
+  } catch {
+    // Without storage the row fills in when the saves arrive
+  }
+}

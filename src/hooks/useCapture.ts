@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { notify } from '@/lib/notify';
 import { playSound } from '@/components/ui/sound';
 import type { Content, ContentType, ExtractedMetadata, ExtractPayload } from '@/lib/api';
+import { kindOfLink } from '@/lib/kind';
 import { isHttpUrl, normalizeUrl } from '@/lib/urls';
 
 /**
@@ -206,7 +207,7 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
     try {
       const payload = {
         link: finalUrl,
-        type: mapSourceType(metadata.source_type),
+        type: kindOfLink(finalUrl) ?? mapSourceType(metadata.source_type),
         title,
         tags: tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
         contentId: editing ? editing.contentId : crypto.randomUUID(),
@@ -242,12 +243,12 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
 export type Capture = ReturnType<typeof useCapture>;
 
 function typeFromUrl(url: string): ContentType {
+  const known = kindOfLink(url);
+  if (known) return known;
   const u = url.toLowerCase();
-  if (u.includes('youtube.com') || u.includes('youtu.be')) return 'youtube';
   if (u.includes('vimeo.com') || u.includes('tiktok.com')) return 'video';
   if (u.includes('twitter.com') || u.includes('x.com') || u.includes('instagram.com') || u.includes('linkedin.com')) return 'social';
   if (u.includes('amazon.') || u.includes('etsy.com') || u.includes('ebay.')) return 'product';
-  if (u.includes('spotify.com') || u.includes('soundcloud.com')) return 'audio';
   if (/\.(jpg|jpeg|png|gif|webp|svg)($|\?)/i.test(url)) return 'image';
   if (u.includes('medium.com') || u.includes('substack.com') || u.includes('dev.to')) return 'article';
   return 'link';

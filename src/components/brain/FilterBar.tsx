@@ -17,6 +17,8 @@ import { contentTypes, ContentType } from '@/lib/api';
 import { easeOut } from '@/lib/motion';
 
 interface FilterBarProps {
+  /** The kinds there is something to show for. The rest have no filter. */
+  types: string[];
   selectedType: string | null;
   onTypeChange: (type: string | null) => void;
   selectedTags: string[];
@@ -37,6 +39,7 @@ const typeIcons: Record<ContentType, React.ReactNode> = {
 };
 
 export function FilterBar({
+  types,
   selectedType,
   onTypeChange,
   selectedTags,
@@ -60,13 +63,16 @@ export function FilterBar({
     onTagsChange([]);
   };
 
+  // The one that is on stays, even when its last save has just been deleted: it is how it is turned off
+  const offered = contentTypes.filter((type) => types.includes(type) || type === selectedType);
+
   const hasFilters = selectedType || selectedTags.length > 0;
 
   return (
     <div className={isHeroVariant ? "relative mb-0" : "mb-6"}>
-      <div className={`flex flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center' : 'mb-3'}`}>
+      <div className={`flex min-h-[36px] flex-wrap items-center gap-2 ${isHeroVariant ? 'justify-center' : 'mb-3'}`}>
         {!isHeroVariant && <span className="text-sm text-muted-foreground mr-2">Filter by:</span>}
-        {contentTypes.map((type) => (
+        {offered.map((type) => (
           <motion.div
             key={type}
             whileTap={{ scale: 0.97 }}

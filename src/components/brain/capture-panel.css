@@ -157,7 +157,7 @@
 @keyframes cp-arrive { from { opacity: 0; filter: blur(8px); scale: 1.04; } }
 @keyframes cp-fade { from { opacity: 0; } }
 .cp-preview__words { display: grid; grid-template-columns: minmax(0, 1fr); align-content: center; gap: 6px; flex: 1; min-width: 0; }
-.cp-preview__title, .cp-words__title { display: block; width: calc(100% + 6px); height: 50px; margin: 0 0 0 -6px; padding: 2px 5px; overflow: hidden; border: 1px solid transparent; border-radius: 8px; background: none; outline: none; resize: none; font-family: 'Avenir Next', 'Outfit', 'Urbanist', 'Century Gothic', Inter, system-ui, sans-serif; font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -0.01em; color: #1f1b18; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
+.cp-preview__title, .cp-words__title { display: block; width: calc(100% + 6px); height: 50px; margin: 0 0 0 -6px; padding: 2px 5px; overflow: hidden; border: 1px solid transparent; border-radius: 8px; background: none; outline: none; resize: none; font-family: 'Avenir Next', 'Outfit', 'Urbanist', 'Century Gothic', Figtree, system-ui, sans-serif; font-size: 16px; font-weight: 600; line-height: 22px; letter-spacing: -0.01em; color: #1f1b18; transition: border-color 150ms ease-out, background-color 150ms ease-out; }
 .cp-preview__title:focus-visible, .cp-words__title:focus-visible { border-color: rgba(149, 126, 94, 0.6); background: #fff; }
 /* In the panel the title is as tall as its words, up to three lines, and then scrolls unseen */
 textarea.cp-preview__title { height: auto; min-height: 28px; max-height: 72px; overflow-y: auto; scrollbar-width: none; }
