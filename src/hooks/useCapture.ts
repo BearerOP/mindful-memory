@@ -43,7 +43,7 @@ const BLANK = {
   source_specific: {}, _editable: EDITABLE,
 };
 /** The reader can leave fields out. Each one the form or the save reads gets its empty value, so both can trust the shape. */
-const whole = (read: Partial<ExtractedMetadata>, link: string): ExtractedMetadata => ({
+export const whole = (read: Partial<ExtractedMetadata>, link: string): ExtractedMetadata => ({
   ...BLANK,
   embedding_text: '',
   ...read,

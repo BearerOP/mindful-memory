@@ -13,6 +13,7 @@ import {
   Pencil,
   Trash2,
   Copy,
+  RefreshCw,
   Share2,
 } from 'lucide-react';
 import { Content, ContentType } from '@/lib/api';
@@ -41,6 +42,10 @@ interface ContentCardProps {
   enter?: 'rise' | 'fade';
   onDelete?: (contentId: string) => void;
   onEdit?: (content: Content) => void;
+  /** Reads the link again, for a save whose page has changed. */
+  onRefetch?: (content: Content) => void;
+  /** That reading is going on. */
+  refetching?: boolean;
 }
 
 const typeIcons: Record<ContentType, React.ReactNode> = {
@@ -73,9 +78,12 @@ export function ContentCard({
   enter = 'rise',
   onDelete,
   onEdit,
+  onRefetch,
+  refetching = false,
 }: ContentCardProps) {
-  const [imageLoaded, setImageLoaded] = useState(false);
-  const [imageError, setImageError] = useState(false);
+  // Which picture has loaded, or failed: a refetch can put another in its place, and that one starts afresh
+  const [loadedSrc, setLoadedSrc] = useState<string | null>(null);
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
   // Decided as the card mounts. A page changes `enter` once its first cards are in; if these cards
   // changed with it mid-rise they would stop 8px short of their places
   const [entrance] = useState(() => (enter === 'fade' ? fadeIn : gridItemVariants));
@@ -110,7 +118,8 @@ export function ContentCard({
     }
   };
 
-  const thumbnail = imageError ? null : thumbnailOf(content);
+  const picture = thumbnailOf(content);
+  const thumbnail = picture === failedSrc ? null : picture;
   const host = hostOf(content.link);
   const mark = typeIcons[content.type] ?? <LinkIcon />;
 
@@ -127,6 +136,8 @@ export function ContentCard({
       data-view={viewMode}
       // So the capture panel can give focus back to this card's Edit button after an edit
       data-content={content.contentId}
+      data-busy={refetching ? '' : undefined}
+      aria-busy={refetching || undefined}
       // iOS only shows :active on an element that listens for touches
       onTouchStart={noop}
     >
@@ -140,14 +151,15 @@ export function ContentCard({
         <div className="cc-zoom">
           {thumbnail ? (
             <img
+              key={thumbnail}
               src={thumbnail}
               alt=""
               loading="lazy"
               draggable={false}
               className="cc-img"
-              data-loaded={imageLoaded ? '' : undefined}
-              onLoad={() => setImageLoaded(true)}
-              onError={() => setImageError(true)}
+              data-loaded={loadedSrc === thumbnail ? '' : undefined}
+              onLoad={() => setLoadedSrc(thumbnail)}
+              onError={() => setFailedSrc(thumbnail)}
             />
           ) : (
             <div className="cc-cover">
@@ -177,17 +189,24 @@ export function ContentCard({
         {/* Motion owns the outer box while it travels, so what fades in on hover is this inner one */}
         <div className="cc-pill">
           {onEdit && (
-            <CardAction label="Edit" sound="open" onClick={() => onEdit(content)}>
+            <CardAction label="Edit" sound="open" disabled={refetching} onClick={() => onEdit(content)}>
               <Pencil />
             </CardAction>
           )}
+          {/* The reading makes its own sound as it starts. The button is not disabled while it runs, so it
+              keeps focus: a second press does nothing */}
+          {onRefetch && (
+            <CardAction label={refetching ? 'Refetching' : 'Refetch'} sound="none" spin={refetching} onClick={() => onRefetch(content)}>
+              <RefreshCw />
+            </CardAction>
+          )}
           {onDelete && (
-            <CardAction label="Delete" danger onClick={() => onDelete(content.contentId)}>
+            <CardAction label="Delete" danger disabled={refetching} onClick={() => onDelete(content.contentId)}>
               <Trash2 />
             </CardAction>
           )}
           {/* Heard when the link has been copied, not when it is asked for */}
-          <CardAction label="Copy link" sound="none" onClick={handleCopy}>
+          <CardAction label="Copy link" sound="none" spare={!!onRefetch} onClick={handleCopy}>
             <Copy />
           </CardAction>
           <CardAction label="Share" sound={'share' in navigator ? 'swoosh' : 'none'} onClick={handleShare}>
@@ -202,19 +221,26 @@ export function ContentCard({
 function CardAction({
   label,
   danger = false,
+  disabled = false,
+  spin = false,
+  spare = false,
   sound,
   onClick,
   children,
 }: {
   label: string;
   danger?: boolean;
+  disabled?: boolean;
+  spin?: boolean;
+  /** Left out of the rows on a phone, where five do not fit beside the date. */
+  spare?: boolean;
   /** The cue for this press, where a plain tap is not it. */
   sound?: SoundName | 'none';
   onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="cc-act" data-sound={sound} data-danger={danger ? '' : undefined}>
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="cc-act" disabled={disabled} data-sound={sound} data-danger={danger ? '' : undefined} data-spin={spin ? '' : undefined} data-spare={spare ? '' : undefined}>
       {children}
     </button>
   );

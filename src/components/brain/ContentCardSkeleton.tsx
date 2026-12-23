@@ -5,15 +5,15 @@ interface ContentCardSkeletonProps {
   /** Its place in the list. Not used for timing: placeholders appear with the page, all at once. */
   index?: number;
   viewMode?: ViewMode;
-  /** Buttons the real cards will carry in the rows: four on your own page (edit, delete, copy, share), two on a shared one. */
-  actions?: 2 | 4;
+  /** Buttons the real cards will carry in the rows: five on your own page (edit, refetch, delete, copy, share), two on a shared one. A prototype's card has four. */
+  actions?: 2 | 4 | 5;
 }
 
 /**
  * A card that has not loaded yet. Built from the same boxes as ContentCard, with the same classes
  * on each, so it is the card's size in both views and at every width. Change one, change the other.
  */
-export function ContentCardSkeleton({ viewMode = 'grid', actions = 4 }: ContentCardSkeletonProps) {
+export function ContentCardSkeleton({ viewMode = 'grid', actions = 5 }: ContentCardSkeletonProps) {
   const shape = cardShapeFor(viewMode, useNarrow());
   const isList = viewMode === 'list';
 
@@ -36,7 +36,7 @@ export function ContentCardSkeleton({ viewMode = 'grid', actions = 4 }: ContentC
         <div className="cc-actions">
           <div className="cc-pill">
             {Array.from({ length: actions }, (_, i) => (
-              <span key={i} data-slot="action" className="cc-act">
+              <span key={i} data-slot="action" data-spare={actions === 5 && i === 3 ? '' : undefined} className="cc-act">
                 <span className="cc-bar shimmer" style={{ width: 15, height: 15 }} />
               </span>
             ))}

@@ -24,8 +24,10 @@ import { ContentCard } from './ContentCard';
 import { ContentCardSkeleton } from './ContentCardSkeleton';
 import { EmptyState } from './EmptyState';
 import { useContent } from '@/hooks/useContent';
+import { useRefetch } from '@/hooks/useRefetch';
 import { Content } from '@/lib/api';
 import { SortableContentCard } from './SortableContentCard';
+import { hasPage } from './content';
 import { contentLayoutClass, ViewMode } from './layout';
 import { readLastCount, saveLastCount } from '@/lib/lastCount';
 import {
@@ -80,6 +82,8 @@ export function ContentGrid({
     selectedType,
     selectedTags
   );
+
+  const { refetching, refetch } = useRefetch();
 
   const [items, setItems] = useState<Content[]>([]);
   const [activeId, setActiveId] = useState<string | null>(null);
@@ -235,6 +239,8 @@ export function ContentGrid({
                 morphGroup="brain"
                 onDelete={handleDelete}
                 onEdit={handleEdit}
+                onRefetch={hasPage(item) ? refetch : undefined}
+                refetching={refetching.has(item.contentId)}
               />
             ))}
           </SortableContext>

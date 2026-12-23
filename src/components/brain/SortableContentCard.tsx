@@ -11,6 +11,8 @@ interface SortableContentCardProps {
     morphGroup?: string;
     onDelete: (id: string) => void;
     onEdit: (content: Content) => void;
+    onRefetch?: (content: Content) => void;
+    refetching?: boolean;
 }
 
 export function SortableContentCard({
@@ -20,6 +22,8 @@ export function SortableContentCard({
     morphGroup,
     onDelete,
     onEdit,
+    onRefetch,
+    refetching,
 }: SortableContentCardProps) {
     const {
         attributes,
@@ -59,6 +63,8 @@ export function SortableContentCard({
                 morphGroup={morphGroup}
                 onDelete={onDelete}
                 onEdit={onEdit}
+                onRefetch={onRefetch}
+                refetching={refetching}
             />
         </div>
     );
