@@ -1,9 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { ArrowLeft, ChevronDown, Image as ImageIcon, Link as LinkIcon, Loader2, Plus, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { contentApi, extractApi, type Content } from '@/lib/api';
 import { INTENTS, SENTIMENTS, SOURCE_TYPES, useCapture, type Capture, type CaptureServices } from '@/hooks/useCapture';
+import { TactileButton } from '@/components/craft/tactile-button';
+import { playSound } from '@/components/ui/sound';
 import { hostOf } from './content';
 import './capture-panel.css';
 
@@ -154,25 +156,48 @@ export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, 
     return () => { view.removeEventListener('resize', place); view.removeEventListener('scroll', place); el.style.removeProperty('--cp-kb'); };
   }, [open]);
 
+  // Where Tab stops. A group of radio buttons is one stop: the checked one, or the first when none is
+  const stops = () =>
+    [...(shell.current?.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled)') ?? [])]
+      .filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0)
+      .filter((el, _, all) => {
+        if (!(el instanceof HTMLInputElement) || el.type !== 'radio') return true;
+        const group = all.filter((other): other is HTMLInputElement => other instanceof HTMLInputElement && other.name === el.name);
+        return el === (group.find((radio) => radio.checked) ?? group[0]);
+      });
+
   const onKeyDown = (event: React.KeyboardEvent) => {
     if (!open) return;
-    if (event.key === 'Escape') { event.stopPropagation(); close(); return; }
+    if (event.key === 'Escape') { event.stopPropagation(); playSound('close'); close(); return; }
     if ((event.key === 'PageDown' || event.key === 'PageUp') && !(event.target instanceof HTMLTextAreaElement)) event.preventDefault();
-    if (event.key !== 'Tab' || !shell.current) return;
+    if (event.key !== 'Tab') return;
     // Focus is kept in the panel: Tab from the last control goes to the first, and back
-    const stops = [...shell.current.querySelectorAll<HTMLElement>('a[href], button:not(:disabled), input:not(:disabled), textarea:not(:disabled), select:not(:disabled)')]
-      .filter((el) => !el.closest('[inert]') && el.getClientRects().length > 0);
-    const first = stops[0], last = stops[stops.length - 1];
+    const all = stops();
+    const first = all[0], last = all[all.length - 1];
     if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last?.focus(); }
     else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first?.focus(); }
   };
+
+  // A control that is pressed and then gone (a tag's remove button, "+3 more") leaves focus on the
+  // page. The panel's own key handler hears nothing from there, so Tab and Escape are caught here
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (shell.current?.contains(document.activeElement)) return;
+      if (event.key === 'Escape') { playSound('close'); onOpenChange(false); }
+      else if (event.key === 'Tab') { event.preventDefault(); stops()[0]?.focus(); }
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open]);
 
   return (
     <>
       {/* A press outside closes the panel. It closes on the click, not the press: this layer has to stay under
           the finger until the tap is over, or the tap's click lands on whatever is beneath it. The press
           itself must not take focus, which goes back to the button */}
-      <div ref={scrim} className="cp-scrim" data-open={open ? '' : undefined} onMouseDown={(event) => event.preventDefault()} onClick={close} />
+      <div ref={scrim} className="cp-scrim" data-slot="capture-close" data-open={open ? '' : undefined} onMouseDown={(event) => event.preventDefault()} onClick={close} />
       <div
         ref={shell}
         className="cp-shell"
@@ -187,7 +212,7 @@ export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, 
         <div ref={body} className="cp-body" {...(open ? {} : { inert: '' })}>
           {children}
         </div>
-        <button ref={fab} type="button" className="cp-fab" aria-label={open ? 'Close' : 'Add a resource'} aria-expanded={open} onClick={() => onOpenChange(!open)}>
+        <button ref={fab} type="button" className="cp-fab" data-slot="capture-trigger" aria-label={open ? 'Close' : 'Add a resource'} aria-expanded={open} onClick={() => onOpenChange(!open)}>
           <Plus />
         </button>
       </div>
@@ -199,6 +224,10 @@ export type DrawingProps = { c: Capture; onSave: () => void; onClose: () => void
 
 /* ── The parts of the panel ── */
 
+const calm = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+/** A press made with the keyboard. Focus is only moved on for those: on a phone, moving it into a field brings the keyboard up. */
+const byKey = (event: React.MouseEvent) => event.detail === 0;
+
 /** A stretch of the panel that opens and shuts. Its row grows; what is in it is laid out once and never stretched. */
 export function Reveal({ open, children }: { open: boolean; children: React.ReactNode }) {
   return (
@@ -208,11 +237,72 @@ export function Reveal({ open, children }: { open: boolean; children: React.Reac
   );
 }
 
+/**
+ * The middle of the panel, which scrolls when the panel is as tall as the window lets it be. The
+ * heading above and the actions below stay where they are. A hairline shows on an edge that has
+ * more beyond it.
+ */
+export function Scroll({ children }: { children: React.ReactNode }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const mark = () => {
+      el.toggleAttribute('data-over-top', el.scrollTop > 1);
+      el.toggleAttribute('data-over-bottom', el.scrollTop + el.clientHeight < el.scrollHeight - 1);
+    };
+    mark();
+    el.addEventListener('scroll', mark, { passive: true });
+    const watch = new ResizeObserver(mark);
+    watch.observe(el);
+    for (const child of el.children) watch.observe(child);
+    return () => { el.removeEventListener('scroll', mark); watch.disconnect(); };
+  }, []);
+  return <div ref={ref} className="cp-scroll">{children}</div>;
+}
+
 export function More({ label, children }: { label: string; children: React.ReactNode }) {
   const [open, setOpen] = useState(false);
+  const button = useRef<HTMLButtonElement>(null);
+  const follow = useRef(0);
+  useEffect(() => () => cancelAnimationFrame(follow.current), []);
+
+  // What opens may open below the fold. The scrolling part follows it as it grows, until this
+  // button is at its top or everything is in view, and lets go the moment the person scrolls
+  const bringIntoView = () => {
+    const el = button.current;
+    const box = el?.closest<HTMLElement>('.cp-scroll');
+    if (!el || !box) return;
+    const from = box.scrollTop;
+    const goal = from + el.getBoundingClientRect().top - box.getBoundingClientRect().top - 6;
+    const began = performance.now();
+    const still = calm();
+    const stop = () => { cancelAnimationFrame(follow.current); box.removeEventListener('wheel', stop); box.removeEventListener('touchstart', stop); };
+    const step = (now: number) => {
+      const t = still ? 1 : Math.min(1, (now - began) / 280);
+      const to = Math.min(goal, box.scrollHeight - box.clientHeight);
+      if (to > from) box.scrollTop = from + (to - from) * (1 - (1 - t) ** 3);
+      if (t < 1) follow.current = requestAnimationFrame(step);
+      else stop();
+    };
+    box.addEventListener('wheel', stop, { passive: true });
+    box.addEventListener('touchstart', stop, { passive: true });
+    cancelAnimationFrame(follow.current);
+    follow.current = requestAnimationFrame(step);
+  };
+
   return (
     <>
-      <button type="button" className="cp-more" aria-expanded={open} onClick={() => setOpen(!open)}><ChevronDown />{label}</button>
+      <button
+        ref={button}
+        type="button"
+        className="cp-more"
+        data-sound="tick"
+        aria-expanded={open}
+        onClick={() => { setOpen(!open); if (!open) bringIntoView(); }}
+      >
+        <ChevronDown />{label}
+      </button>
       <Reveal open={open}><div className="cp-stack">{children}</div></Reveal>
     </>
   );
@@ -227,15 +317,40 @@ export const Kind = () => (
 
 export const AiRead = () => <span className="cp-ai"><Sparkles />AI read</span>;
 
-export function Tags({ tags, onAdd, onRemove, placeholder = 'Add a tag' }: { tags: string[]; onAdd: (tag: string) => boolean; onRemove: (tag: string) => void; placeholder?: string }) {
+interface TagsProps {
+  tags: string[];
+  onAdd: (tag: string) => boolean;
+  onRemove: (tag: string) => void;
+  placeholder?: string;
+  /** Show this many and keep the rest behind "+3 more". A reader can return a dozen tags, which is six rows of them. */
+  fold?: number;
+}
+
+export function Tags({ tags, onAdd, onRemove, placeholder = 'Add a tag', fold = 0 }: TagsProps) {
   const [draft, setDraft] = useState('');
-  const commit = () => { if (onAdd(draft)) setDraft(''); };
+  const [all, setAll] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
+  // Never folded for the sake of one tag: "+1 more" takes the room the tag would
+  const folded = fold > 0 && !all && tags.length > fold + 1;
+  const shown = folded ? tags.slice(0, fold) : tags;
+  // A tag that is added goes to the end of the list, so the list is opened for it to be seen
+  const commit = () => { if (onAdd(draft)) { setDraft(''); setAll(true); } };
+  // The control that was pressed is about to go, and focus with it: after a key press it moves on to the field
+  const keep = (event: React.MouseEvent) => { if (byKey(event)) input.current?.focus({ preventScroll: true }); };
   return (
     <div className="cp-tags">
-      {tags.map((tag) => (
-        <span key={tag} className="cp-tag">{tag}<button type="button" aria-label={`Remove the tag ${tag}`} onClick={() => onRemove(tag)}><X /></button></span>
+      {shown.map((tag) => (
+        <span key={tag} className="cp-tag">{tag}
+          <button type="button" data-slot="tag-remove" aria-label={`Remove the tag ${tag}`} onClick={(event) => { onRemove(tag); keep(event); }}><X /></button>
+        </span>
       ))}
+      {folded && (
+        <button type="button" className="cp-tags__more" data-sound="tick" aria-label={`Show ${tags.length - fold} more tags`} onClick={(event) => { setAll(true); keep(event); }}>
+          +{tags.length - fold} more
+        </button>
+      )}
       <input
+        ref={input}
         className="cp-tags__input"
         value={draft}
         placeholder={placeholder}
@@ -244,16 +359,46 @@ export function Tags({ tags, onAdd, onRemove, placeholder = 'Add a tag' }: { tag
         onBlur={commit}
         onKeyDown={(event) => {
           if (event.key === 'Enter' || event.key === ',') { event.preventDefault(); commit(); }
-          else if (event.key === 'Backspace' && !draft && tags.length) onRemove(tags[tags.length - 1]);
+          else if (event.key === 'Backspace' && !draft && tags.length) {
+            // The last tag is taken off, but only one that can be seen
+            if (folded) setAll(true);
+            else onRemove(tags[tags.length - 1]);
+          }
         }}
       />
     </div>
   );
 }
 
+/**
+ * A text box as tall as what is written in it, so nothing is cut and nothing scrolls inside it.
+ * Browsers that can size a field to its content do it from the stylesheet (field-sizing); the
+ * rest are measured here, when the words change and when the box changes width.
+ */
+export function AutoText({ value, className = '', ...props }: Omit<React.ComponentProps<'textarea'>, 'value'> & { value: string }) {
+  const ref = useRef<HTMLTextAreaElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || CSS.supports('field-sizing', 'content')) return;
+    const fit = () => {
+      el.style.height = 'auto';
+      el.style.height = `${el.scrollHeight + el.offsetHeight - el.clientHeight}px`;
+    };
+    fit();
+    let width = el.offsetWidth;
+    const watch = new ResizeObserver(() => { if (el.offsetWidth !== width) { width = el.offsetWidth; fit(); } });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, [value]);
+  return <textarea ref={ref} rows={1} className={`cp-auto ${className}`.trim()} value={value} {...props} />;
+}
+
+/** Enter does not break a line in a field that holds one thought: a title, a key point. */
+const oneThought = (event: React.KeyboardEvent) => { if (event.key === 'Enter') event.preventDefault(); };
+
 export const Notes = ({ c }: { c: Capture }) => (
   <label className="cp-f"><span>Notes <i>(optional)</i></span>
-    <textarea rows={2} value={c.notes} placeholder="What is this about? Why are you saving it?" onChange={(event) => c.setNotes(event.target.value)} />
+    <AutoText className="cp-area" value={c.notes} placeholder="What is this about? Why are you saving it?" onChange={(event) => c.setNotes(event.target.value)} />
   </label>
 );
 
@@ -286,43 +431,71 @@ export function LinkInput({ c, readOnPaste, className = 'cp-link__input' }: { c:
   );
 }
 
-/** What the review step keeps behind "More details": everything the dialog lets you correct today. */
+/**
+ * What the review step keeps behind "More details": everything the reader found, open to
+ * correction. The words come first (summary, key points, topic), then how the save is filed.
+ */
 export function Details({ c }: { c: Capture }) {
   const m = c.metadata;
   const [point, setPoint] = useState('');
+  const newPoint = useRef<HTMLInputElement>(null);
+  const name = useId();
   if (!m) return null;
-  const select = (key: 'source_type' | 'sentiment' | 'intent', label: string, options: string[]) => {
-    // A value the list does not have (the reader's own word for it) is offered first, so it is not lost
+  // A value the list does not have (the reader's own word for it) is offered first, so it is not lost
+  const offered = (key: 'source_type' | 'sentiment' | 'intent', options: string[]) => {
     const value = m[key] ?? '';
-    return (
-      <label className="cp-f"><span>{label}</span>
-        <select value={value} onChange={(event) => c.updateMeta(key, event.target.value)}>
-          {(!value || options.includes(value) ? options : [value, ...options]).map((option) => <option key={option} value={option}>{option.replace(/_/g, ' ')}</option>)}
-        </select>
-      </label>
-    );
+    return !value || options.includes(value) ? options : [value, ...options];
   };
-  const addPoint = () => { if (point.trim()) { c.updateMeta('key_points', [...m.key_points, point.trim()]); setPoint(''); } };
+  const select = (key: 'source_type' | 'intent', label: string, options: string[]) => (
+    <label className="cp-f"><span>{label}</span>
+      <select value={m[key] ?? ''} onChange={(event) => c.updateMeta(key, event.target.value)}>
+        {offered(key, options).map((option) => <option key={option} value={option}>{option.replace(/_/g, ' ')}</option>)}
+      </select>
+    </label>
+  );
+  const points = m.key_points ?? [];
+  const addPoint = () => { if (point.trim()) { c.updateMeta('key_points', [...points, point.trim()]); setPoint(''); } };
   return (
     <>
-      <label className="cp-f"><span>Summary</span><textarea rows={3} value={m.summary} onChange={(event) => c.updateMeta('summary', event.target.value)} /></label>
-      <div className="cp-f2">{select('source_type', 'Type', SOURCE_TYPES)}{select('sentiment', 'Sentiment', SENTIMENTS)}</div>
-      <div className="cp-f2">
-        {select('intent', 'Intent', INTENTS)}
-        <label className="cp-f"><span>Main topic</span><input value={m.main_topic} onChange={(event) => c.updateMeta('main_topic', event.target.value)} /></label>
+      <label className="cp-f"><span>Summary</span>
+        <AutoText className="cp-area" value={m.summary ?? ''} placeholder="What it says, in a few lines" onChange={(event) => c.updateMeta('summary', event.target.value)} />
+      </label>
+      <div className="cp-f" role="group" aria-labelledby={`${name}-points`}><span id={`${name}-points`}>Key points</span>
+        <div className="cp-points">
+          {points.map((text, i) => (
+            <div key={i} className="cp-point">
+              <AutoText value={text} aria-label={`Key point ${i + 1}`} onKeyDown={oneThought} onChange={(event) => c.updateMeta('key_points', points.map((old, at) => (at === i ? event.target.value : old)))} />
+              <button
+                type="button"
+                data-slot="point-remove"
+                aria-label={`Remove key point ${i + 1}`}
+                onClick={(event) => { c.updateMeta('key_points', points.filter((_, at) => at !== i)); if (byKey(event)) newPoint.current?.focus({ preventScroll: true }); }}
+              >
+                <X />
+              </button>
+            </div>
+          ))}
+          <div className="cp-point" data-new="">
+            <input ref={newPoint} value={point} placeholder="Add a key point" aria-label="Add a key point" onChange={(event) => setPoint(event.target.value)} onBlur={addPoint} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addPoint(); } }} />
+          </div>
+        </div>
+      </div>
+      {/* A topic from the reader is often a whole phrase, so it wraps like the points above it */}
+      <label className="cp-f"><span>Main topic</span><AutoText value={m.main_topic ?? ''} onKeyDown={oneThought} onChange={(event) => c.updateMeta('main_topic', event.target.value)} /></label>
+      <div className="cp-f2">{select('source_type', 'Type', SOURCE_TYPES)}{select('intent', 'Intent', INTENTS)}</div>
+      <div className="cp-f" role="radiogroup" aria-labelledby={`${name}-mood`}><span id={`${name}-mood`}>Sentiment</span>
+        <div className="cp-seg">
+          {offered('sentiment', SENTIMENTS).map((option) => (
+            <label key={option} className="cp-seg__item">
+              <input type="radio" name={`${name}-mood`} value={option} checked={(m.sentiment ?? '') === option} onChange={() => c.updateMeta('sentiment', option)} />
+              <span>{option.replace(/_/g, ' ')}</span>
+            </label>
+          ))}
+        </div>
       </div>
       <div className="cp-f2">
         <label className="cp-f"><span>Author</span><input value={m.author ?? ''} placeholder="Unknown" onChange={(event) => c.updateMeta('author', event.target.value || null)} /></label>
         <label className="cp-f"><span>Published</span><input value={m.published_date ?? ''} placeholder="YYYY-MM-DD" onChange={(event) => c.updateMeta('published_date', event.target.value || null)} /></label>
-      </div>
-      <div className="cp-f"><span>Key points</span>
-        {(m.key_points ?? []).map((text, i) => (
-          <div key={i} className="cp-point">
-            <input value={text} aria-label={`Key point ${i + 1}`} onChange={(event) => c.updateMeta('key_points', m.key_points.map((old, at) => (at === i ? event.target.value : old)))} />
-            <button type="button" aria-label={`Remove key point ${i + 1}`} onClick={() => c.updateMeta('key_points', m.key_points.filter((_, at) => at !== i))}><X /></button>
-          </div>
-        ))}
-        <input value={point} placeholder="Add a key point" aria-label="Add a key point" onChange={(event) => setPoint(event.target.value)} onBlur={addPoint} onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addPoint(); } }} />
       </div>
     </>
   );
@@ -338,7 +511,9 @@ export function Preview({ c }: { c: Capture }) {
       </div>
       <div className="cp-preview__words">
         {m ? (
-          <textarea className="cp-preview__title" data-review-focus="" rows={2} value={m.title} aria-label="Title" onChange={(event) => c.updateMeta('title', event.target.value)} />
+          // After an AI read the step opens on its Save button (see Actions). The title takes focus
+          // where it is the thing to attend to: a read that failed, or a save being changed
+          <AutoText className="cp-preview__title" data-review-focus={c.aiRead ? undefined : ''} value={m.title} aria-label="Title" onKeyDown={oneThought} onChange={(event) => c.updateMeta('title', event.target.value)} />
         ) : (
           <div className="cp-preview__title cp-preview__bars"><span className="shimmer" /><span className="shimmer" /></div>
         )}
@@ -351,30 +526,48 @@ export function Preview({ c }: { c: Capture }) {
 
 export function Actions({ c, onSave, onClose }: DrawingProps) {
   const saving = c.step === 'saving';
+  // 14px like the rest of the panel, in the panel's ink, with icons to suit
+  const quiet = 'text-sm font-semibold text-[#4a3f35]';
+  const main = 'w-full flex-1 text-sm font-semibold';
   return (
     <div className="cp-actions">
       {c.step === 'input' ? (
-        <button type="button" className="cp-btn cp-btn--primary" disabled={!c.url.trim() || c.isReading} onClick={() => c.read()}>
-          {c.isReading ? <Loader2 className="cp-spin" /> : <Sparkles />}{c.isReading ? 'Reading the link…' : 'Read link'}
-        </button>
+        // The reading makes its own sound as it starts, whether it was asked for here, with Enter or by a paste
+        <TactileButton
+          className={main}
+          data-sound="none"
+          disabled={!c.url.trim() || c.isReading}
+          iconStart={c.isReading ? <Loader2 className="cp-spin size-4" /> : <Sparkles className="size-4" />}
+          onClick={() => c.read()}
+        >
+          {c.isReading ? 'Reading the link…' : 'Read link'}
+        </TactileButton>
       ) : (
         <>
           {/* A save being changed has no link step to go back to */}
           {c.editing ? (
-            <button type="button" className="cp-btn" disabled={saving} onClick={onClose}>Cancel</button>
+            <TactileButton variant="secondary" className={quiet} disabled={saving} onClick={onClose}>Cancel</TactileButton>
           ) : (
-            <button type="button" className="cp-btn" disabled={saving} onClick={c.back}><ArrowLeft />Back</button>
+            <TactileButton variant="secondary" className={quiet} disabled={saving} iconStart={<ArrowLeft className="size-4" />} onClick={c.back}>Back</TactileButton>
           )}
-          <button type="button" className="cp-btn cp-btn--primary" disabled={saving} onClick={onSave}>
-            {saving && <Loader2 className="cp-spin" />}{saving ? 'Saving…' : c.editing ? 'Save changes' : 'Save to brain'}
-          </button>
+          {/* What the reader found is ready to keep as it is, so Enter saves it */}
+          <TactileButton
+            className={main}
+            data-review-focus={c.aiRead ? '' : undefined}
+            disabled={saving}
+            iconStart={saving ? <Loader2 className="cp-spin size-4" /> : undefined}
+            onClick={onSave}
+          >
+            {saving ? 'Saving…' : c.editing ? 'Save changes' : 'Save to brain'}
+          </TactileButton>
         </>
       )}
     </div>
   );
 }
 
-/* ── The panel itself: the link field and one action; the rest behind "Add details" ── */
+/* ── The panel itself: a heading, a middle that scrolls, and the actions. The link field and one
+      action at first; the rest behind "Add details" and, once the link is read, "More details" ── */
 export function Corner({ c, onSave, onClose }: DrawingProps) {
   const review = c.step !== 'input';
   return (
@@ -383,22 +576,25 @@ export function Corner({ c, onSave, onClose }: DrawingProps) {
         <h2 className="cp-title">{c.editing ? 'Edit resource' : review ? 'Review and save' : 'Save a link'}</h2>
         {!review && <Kind />}
       </div>
-      <Reveal open={!review}>
-        <div className="cp-stack">
-          <label className="cp-link"><LinkIcon /><LinkInput c={c} /></label>
-          <More label="Add details">
-            <div className="cp-f"><span>Tags <i>(optional)</i></span><Tags tags={c.inputTags} onAdd={c.addInputTag} onRemove={c.removeInputTag} /></div>
-            <Notes c={c} />
-          </More>
-        </div>
-      </Reveal>
-      <Reveal open={review}>
-        <div className="cp-stack">
-          <Preview c={c} />
-          <Tags tags={c.metadata?.tags ?? []} onAdd={c.addTag} onRemove={c.removeTag} />
-          <More label="More details"><Details c={c} /></More>
-        </div>
-      </Reveal>
+      <Scroll>
+        <Reveal open={!review}>
+          <div className="cp-stack">
+            <label className="cp-link"><LinkIcon /><LinkInput c={c} /></label>
+            <More label="Add details">
+              <div className="cp-f"><span>Tags <i>(optional)</i></span><Tags tags={c.inputTags} onAdd={c.addInputTag} onRemove={c.removeInputTag} /></div>
+              <Notes c={c} />
+            </More>
+          </div>
+        </Reveal>
+        <Reveal open={review}>
+          <div className="cp-stack">
+            <Preview c={c} />
+            {/* A new link starts with its tags folded again */}
+            <Tags key={c.url} tags={c.metadata?.tags ?? []} onAdd={c.addTag} onRemove={c.removeTag} fold={5} />
+            <More key={`more ${c.url}`} label="More details"><Details c={c} /></More>
+          </div>
+        </Reveal>
+      </Scroll>
       <Actions c={c} onSave={onSave} onClose={onClose} />
     </div>
   );
