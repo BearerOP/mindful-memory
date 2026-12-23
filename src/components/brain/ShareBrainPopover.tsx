@@ -6,7 +6,8 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { NothingToShareError, useBrainShare } from '@/hooks/useBrainShare';
 import { useAuth } from '@/contexts/AuthContext';
 import type { Content } from '@/lib/api';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
+import { playSound } from '@/components/ui/sound';
 import { SharePanel } from './SharePanel';
 
 /** The header's share button: makes the collection public at a link, copies that link, or makes it private again. */
@@ -24,10 +25,11 @@ export function ShareBrainPopover() {
     try {
       await navigator.clipboard.writeText(address);
       setCopied(true);
+      playSound('copy');
       window.clearTimeout(copiedTimer.current);
       copiedTimer.current = window.setTimeout(() => setCopied(false), 1600);
     } catch {
-      sileo.error({ title: 'Could not copy', description: 'Open the shared page and copy its address instead.' });
+      notify.error({ title: 'Could not copy', description: 'Open the shared page and copy its address instead.' });
     }
   };
 
@@ -39,9 +41,9 @@ export function ShareBrainPopover() {
       else setCopied(false);
     } catch (error) {
       if (error instanceof NothingToShareError) {
-        sileo.error({ title: 'Nothing to share yet', description: 'Save a link first, then share your brain.' });
+        notify.error({ title: 'Nothing to share yet', description: 'Save a link first, then share your brain.' });
       } else {
-        sileo.error({ title: 'Sharing failed', description: error instanceof Error ? error.message : 'Please try again.' });
+        notify.error({ title: 'Sharing failed', description: error instanceof Error ? error.message : 'Please try again.' });
       }
     }
   };
@@ -52,6 +54,7 @@ export function ShareBrainPopover() {
         <Button
           variant="ghost"
           size="icon"
+          data-slot="popover-trigger"
           aria-label={isShared ? 'Share your brain (shared now)' : 'Share your brain'}
           className="relative rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5 data-[state=open]:bg-black/5"
         >

@@ -3,7 +3,7 @@ import { useState, useEffect, useMemo } from 'react';
 import { Content, contentApi, SearchResult } from '@/lib/api';
 import { useAuth } from '@/contexts/AuthContext';
 import { useDebounce } from './useDebounce';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
 
 export function useContent(
   searchQuery: string,
@@ -46,10 +46,10 @@ export function useContent(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      sileo.success({ title: 'Deleted', description: 'Resource has been removed from your brain.' });
+      notify.success({ title: 'Deleted', description: 'Resource has been removed from your brain.' }, null);
     },
     onError: (error) => {
-      sileo.error({ title: 'Delete failed', description: error instanceof Error ? error.message : 'Could not delete the resource.' });
+      notify.error({ title: 'Delete failed', description: error instanceof Error ? error.message : 'Could not delete the resource.' });
     },
   });
 
@@ -62,10 +62,10 @@ export function useContent(
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['content'] });
-      sileo.success({ title: 'Updated', description: 'Resource has been updated.' });
+      notify.success({ title: 'Updated', description: 'Resource has been updated.' });
     },
     onError: (error) => {
-      sileo.error({ title: 'Update failed', description: error instanceof Error ? error.message : 'Could not update the resource.' });
+      notify.error({ title: 'Update failed', description: error instanceof Error ? error.message : 'Could not update the resource.' });
     },
   });
 

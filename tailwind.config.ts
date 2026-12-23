@@ -73,6 +73,9 @@ export default {
           dark: "hsl(var(--sand-dark))",
         },
         cream: "hsl(var(--cream))",
+        // The mute control (components/ui/sound.tsx). Set in components/ui/sound.css
+        "shell-fg-muted": "var(--shell-fg-muted)",
+        "shell-fg-faint": "var(--shell-fg-faint)",
       },
       borderRadius: {
         lg: "var(--radius)",

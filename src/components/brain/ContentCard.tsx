@@ -17,7 +17,8 @@ import {
 } from 'lucide-react';
 import { Content, ContentType } from '@/lib/api';
 import { easeOut, gridItemVariants, layoutMorph } from '@/lib/motion';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
+import type { SoundName } from '@/components/ui/sound';
 import { formatDate, hostOf, thumbnailOf } from './content';
 import { cardShapeFor, cardShapeVars, useNarrow, type ViewMode } from './layout';
 import './content-card.css';
@@ -94,9 +95,9 @@ export function ContentCard({
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(content.link);
-      sileo.success({ title: 'Link copied!', description: 'URL has been copied to your clipboard.' });
+      notify.success({ title: 'Link copied!', description: 'URL has been copied to your clipboard.' }, 'copy');
     } catch {
-      sileo.error({ title: 'Could not copy', description: 'Open the link and copy its address instead.' });
+      notify.error({ title: 'Could not copy', description: 'Open the link and copy its address instead.' });
     }
   };
 
@@ -176,7 +177,7 @@ export function ContentCard({
         {/* Motion owns the outer box while it travels, so what fades in on hover is this inner one */}
         <div className="cc-pill">
           {onEdit && (
-            <CardAction label="Edit" onClick={() => onEdit(content)}>
+            <CardAction label="Edit" sound="open" onClick={() => onEdit(content)}>
               <Pencil />
             </CardAction>
           )}
@@ -185,10 +186,11 @@ export function ContentCard({
               <Trash2 />
             </CardAction>
           )}
-          <CardAction label="Copy link" onClick={handleCopy}>
+          {/* Heard when the link has been copied, not when it is asked for */}
+          <CardAction label="Copy link" sound="none" onClick={handleCopy}>
             <Copy />
           </CardAction>
-          <CardAction label="Share" onClick={handleShare}>
+          <CardAction label="Share" sound={'share' in navigator ? 'swoosh' : 'none'} onClick={handleShare}>
             <Share2 />
           </CardAction>
         </div>
@@ -200,16 +202,19 @@ export function ContentCard({
 function CardAction({
   label,
   danger = false,
+  sound,
   onClick,
   children,
 }: {
   label: string;
   danger?: boolean;
+  /** The cue for this press, where a plain tap is not it. */
+  sound?: SoundName | 'none';
   onClick: () => void;
   children: React.ReactNode;
 }) {
   return (
-    <button type="button" aria-label={label} title={label} onClick={onClick} className="cc-act" data-danger={danger ? '' : undefined}>
+    <button type="button" aria-label={label} title={label} onClick={onClick} className="cc-act" data-sound={sound} data-danger={danger ? '' : undefined}>
       {children}
     </button>
   );

@@ -74,7 +74,7 @@ export function LinkField({ url, copied, waiting, className = '', end, onCopy, c
   }
   const [head, tail] = splitLink(url);
   return (
-    <button type="button" className={cls} data-copied={copied ? '' : undefined} title={url} aria-label={copied ? 'Link copied' : `Copy the link, ${url}`} onClick={onCopy}>
+    <button type="button" className={cls} data-sound="none" data-copied={copied ? '' : undefined} title={url} aria-label={copied ? 'Link copied' : `Copy the link, ${url}`} onClick={onCopy}>
       <span className="sp-field__text"><span className="sp-field__head">{head}</span><span className="sp-field__tail">{tail}</span></span>
       {end ?? <span className="sp-field__icon"><CopyIcon copied={copied} /></span>}
     </button>
@@ -95,6 +95,7 @@ export function SharePanel({ shared, pending, loading = false, url, copied, coun
         <button
           type="button"
           role="switch"
+          data-slot="switch"
           aria-checked={on}
           aria-label="Share your brain"
           aria-busy={pending || loading}

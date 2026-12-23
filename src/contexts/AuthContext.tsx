@@ -1,6 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
 import { API_BASE_URL, AUTH_EXPIRED_EVENT } from '@/lib/api';
 import { readToken, TOKEN_KEY } from '@/lib/token';
 
@@ -60,7 +60,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     const endSession = () => {
       if (!localStorage.getItem(TOKEN_KEY)) return;
       signOut();
-      sileo.error({ title: 'Session expired', description: 'Please sign in again.' });
+      notify.error({ title: 'Session expired', description: 'Please sign in again.' });
     };
 
     window.addEventListener(AUTH_EXPIRED_EVENT, endSession);

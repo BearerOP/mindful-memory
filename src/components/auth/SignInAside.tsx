@@ -9,6 +9,8 @@ export function SignInAside({ className = '' }: { className?: string }) {
   return (
     <motion.aside
       aria-hidden
+      // A picture, like the one on the landing page: nothing in it is pressed or heard
+      {...{ inert: '' }}
       className={`relative p-3 ${className}`}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}

@@ -83,6 +83,7 @@ export function FilterBar({
                   ? 'bg-earth shadow-md text-white hover:bg-earth-dark'
                   : 'bg-white shadow-sm text-foreground/70 hover:bg-earth/5 hover:text-earth hover:border-earth/30'
                 }`}
+              data-sound="select"
               onClick={() => handleTypeClick(type)}
             >
               {typeIcons[type]}
@@ -120,6 +121,7 @@ export function FilterBar({
                 variant="ghost"
                 size="icon"
                 className="h-4 w-4 p-0 hover:bg-transparent"
+                data-slot="filter-remove"
                 onClick={() => onTypeChange(null)}
               >
                 <X className="w-3 h-3" />
@@ -141,6 +143,7 @@ export function FilterBar({
                 variant="ghost"
                 size="icon"
                 className="h-4 w-4 p-0 hover:bg-transparent"
+                data-slot="filter-remove"
                 onClick={() => removeTag(tag)}
               >
                 <X className="w-3 h-3" />
@@ -152,6 +155,7 @@ export function FilterBar({
             variant="ghost"
             size="sm"
             className={`${isHeroVariant ? 'text-[#4a3f35]/60 hover:text-[#4a3f35]' : 'text-muted-foreground hover:text-foreground'} h-7`}
+            data-slot="filter-clear"
             onClick={clearAll}
           >
             Clear all

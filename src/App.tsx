@@ -6,6 +6,7 @@ import { MotionConfig } from "framer-motion";
 import { AuthProvider } from "@/contexts/AuthContext";
 import { ProtectedRoute } from "@/components/ProtectedRoute";
 import { GuestRoute } from "@/components/GuestRoute";
+import { SoundEffects } from "@/components/ui/sound";
 import Index from "./pages/Index";
 import Login from "./pages/Login";
 import Brain from "./pages/Brain";
@@ -52,6 +53,8 @@ function Toasts() {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
+    {/* Presses, and what comes back from them, are heard: see components/ui/sound.tsx and lib/notify.ts */}
+    <SoundEffects>
     {/* With "user", people who ask for reduced motion get fades without movement */}
     <MotionConfig reducedMotion="user">
     <AuthProvider>
@@ -117,6 +120,7 @@ const App = () => (
       </TooltipProvider>
     </AuthProvider>
     </MotionConfig>
+    </SoundEffects>
   </QueryClientProvider>
 );
 

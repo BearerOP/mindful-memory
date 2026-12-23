@@ -41,7 +41,7 @@ export function Pricing() {
                     </div>
 
                     {/* Not on sale yet, so it does not behave like something to press */}
-                    <Button disabled className="w-full rounded-full bg-earth/20 py-6 text-base font-medium text-earth-dark disabled:opacity-100">
+                    <Button disabled data-sound="none" className="w-full rounded-full bg-earth/20 py-6 text-base font-medium text-earth-dark disabled:opacity-100">
                         Coming Soon!
                     </Button>
 

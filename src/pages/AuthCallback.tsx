@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import { motion } from 'framer-motion';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
 import { rememberSignIn } from '@/lib/lastSignIn';
 
 export default function AuthCallback() {
@@ -20,7 +20,7 @@ export default function AuthCallback() {
             rememberSignIn('google');
             navigate('/brain', { replace: true });
         } else {
-            sileo.error({ title: 'Sign in failed', description: 'Could not complete the sign in. Please try again.' });
+            notify.error({ title: 'Sign in failed', description: 'Could not complete the sign in. Please try again.' });
             navigate('/login', { replace: true });
         }
     }, [location, navigate, setToken]);

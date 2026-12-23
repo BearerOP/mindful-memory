@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
+import { playSound } from '@/components/ui/sound';
 import type { Content, ContentType, ExtractedMetadata, ExtractPayload } from '@/lib/api';
 import { isHttpUrl, normalizeUrl } from '@/lib/urls';
 
@@ -126,23 +127,26 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
     // "example.com" is accepted and saved as https://example.com
     const link = normalizeUrl(typed);
     if (!isHttpUrl(link)) {
-      sileo.error({ title: 'Not a valid link', description: 'Enter a full address, such as https://example.com.' });
+      notify.error({ title: 'Not a valid link', description: 'Enter a full address, such as https://example.com.' });
       return;
     }
     setUrl(link);
     const token = services.getToken();
     if (!token) {
-      sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
+      notify.error({ title: 'Not authenticated', description: 'Please sign in.' });
       return;
     }
 
     setIsReading(true);
+    // Heard here, not on the button: a link is also sent with Enter, and by pasting it
+    playSound('swoosh');
     try {
       const result = await services.extract({ url: link, user_tags: inputTags, user_notes: notes.trim() || undefined }, token);
       if (result.success && result.metadata) {
         setMetadata(whole(result.metadata, link));
         setAiRead(true);
         setStep('review');
+        playSound('notification');
         return;
       }
       throw new Error('Invalid response from extraction');
@@ -153,12 +157,12 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
         if (!analysis) throw new Error('Fallback extraction also failed');
         setMetadata({ ...BLANK, title: analysis.title || link, source_type: analysis.type || 'link', tags: [...inputTags, ...(analysis.suggestedTags || [])], embedding_text: analysis.title || link });
         setStep('review');
-        sileo.warning({ title: 'Basic extraction used', description: 'Could not run full AI extraction. You can still edit the fields manually.' });
+        notify.warning({ title: 'Basic extraction used', description: 'Could not run full AI extraction. You can still edit the fields manually.' });
       } catch (fallbackError) {
         console.error('[capture] All extraction attempts failed', fallbackError);
         setMetadata({ ...BLANK, title: titleFromUrl(link), source_type: typeFromUrl(link), platform: domainOf(link), tags: [...inputTags], embedding_text: titleFromUrl(link) });
         setStep('review');
-        sileo.error({ title: 'Extraction unavailable', description: 'AI assistant is offline. Please fill in the details manually.' });
+        notify.error({ title: 'Extraction unavailable', description: 'AI assistant is offline. Please fill in the details manually.' });
       }
     } finally {
       setIsReading(false);
@@ -178,23 +182,23 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
   const save = async () => {
     const finalUrl = normalizeUrl(url) || metadata?.preview_image;
     if (!finalUrl || !metadata?.title?.trim()) {
-      sileo.error({ title: 'Missing fields', description: 'Please provide a URL or upload an image, and ensure the title is filled.' });
+      notify.error({ title: 'Missing fields', description: 'Please provide a URL or upload an image, and ensure the title is filled.' });
       return false;
     }
     if (!isHttpUrl(finalUrl)) {
-      sileo.error({ title: 'Not a valid link', description: 'Enter a full address, such as https://example.com.' });
+      notify.error({ title: 'Not a valid link', description: 'Enter a full address, such as https://example.com.' });
       return false;
     }
     const title = metadata.title.trim();
     if (title.length > MAX_TITLE_LENGTH) {
-      sileo.error({ title: 'Title too long', description: `Keep the title under ${MAX_TITLE_LENGTH} characters.` });
+      notify.error({ title: 'Title too long', description: `Keep the title under ${MAX_TITLE_LENGTH} characters.` });
       return false;
     }
     // Tags the AI suggested can be longer or more numerous than the server accepts
     const tags = Array.from(new Set(metadata.tags.map((tag) => tag.trim().slice(0, MAX_TAG_LENGTH)).filter(Boolean))).slice(0, MAX_TAGS);
     const token = services.getToken();
     if (!token) {
-      sileo.error({ title: 'Not authenticated', description: 'Please sign in.' });
+      notify.error({ title: 'Not authenticated', description: 'Please sign in.' });
       return false;
     }
 
@@ -212,17 +216,17 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
       if (editing) {
         if (!services.update) throw new Error('This page cannot save changes.');
         await services.update(payload, token);
-        sileo.success({ title: 'Updated!', description: 'Changes have been saved.' });
+        notify.success({ title: 'Updated!', description: 'Changes have been saved.' });
       } else {
         await services.create(payload, token);
-        sileo.success({ title: 'Saved to Brain! 🧠', description: 'Your resource has been captured and indexed.' });
+        notify.success({ title: 'Saved to Brain! 🧠', description: 'Your resource has been captured and indexed.' });
       }
       onSaved?.(payload);
       reset();
       return true;
     } catch (error) {
       setStep('review');
-      sileo.error({ title: editing ? 'Update failed' : 'Failed to save', description: error instanceof Error ? error.message : 'Could not save the resource.' });
+      notify.error({ title: editing ? 'Update failed' : 'Failed to save', description: error instanceof Error ? error.message : 'Could not save the resource.' });
       return false;
     }
   };
