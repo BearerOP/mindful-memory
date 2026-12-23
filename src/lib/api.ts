@@ -1,3 +1,5 @@
+import { withKind } from './kind';
+
 // In production the API is served from the site's own origin (see vercel.json), so no URL is needed there
 export const API_BASE_URL =
   import.meta.env.VITE_API_URL || (import.meta.env.DEV ? 'http://localhost:3000' : window.location.origin);
@@ -164,7 +166,8 @@ export const userApi = {
 
 export const contentApi = {
   getAll: (token: string) =>
-    apiCall<{ allContent: Content[] }>('/v1/content', { token }),
+    apiCall<{ allContent: Content[] }>('/v1/content', { token })
+      .then((answer) => ({ ...answer, allContent: answer.allContent.map(withKind) })),
 
   create: (content: Omit<Content, 'userId'>, token: string) =>
     apiCall<{ content: Content }>('/v1/content', {
@@ -192,7 +195,7 @@ export const contentApi = {
       method: 'POST',
       body: { search: query },
       token,
-    }),
+    }).then((answer) => ({ ...answer, search: answer.search.map(withKind) })),
 
   reorder: (positions: { contentId: string; position: number }[], token: string) =>
     apiCall<{ message: string }>('/v1/content/reorder', {
@@ -214,7 +217,8 @@ export const brainApi = {
   getShare: (token: string) => apiCall<{ link: string | null }>('/v1/brain/share', { token }),
 
   getShared: (shareLink: string) =>
-    apiCall<{ content: Content[]; shareLink: string }>(`/v1/brain/${shareLink}`),
+    apiCall<{ content: Content[]; shareLink: string }>(`/v1/brain/${shareLink}`)
+      .then((answer) => ({ ...answer, content: answer.content.map(withKind) })),
 };
 
 export const extractApi = {

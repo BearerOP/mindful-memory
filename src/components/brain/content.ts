@@ -1,13 +1,16 @@
-import type { Content } from '@/lib/api';
+import { contentTypes, type Content, type ContentType } from '@/lib/api';
 
-/** The picture for a save: a video's own frame, the image itself, or the preview its page offers. */
+/** The kinds a list of saves has at least one of, in the order the filters show them. */
+export const kindsIn = (saves: Content[]): ContentType[] => contentTypes.filter((type) => saves.some((save) => save.type === type));
+
+/** The picture for a save: the image itself, the preview kept with it, or a video's own frame. */
 export function thumbnailOf(content: Content): string | null {
+  if (content.type === 'image' && content.link && /\.(jpg|jpeg|png|gif|webp|svg|avif)(\?.*)?$/i.test(content.link)) return content.link;
+  if (content.extractedMetadata?.preview_image) return content.extractedMetadata.preview_image;
   if (content.type === 'youtube' && content.link) {
     const id = content.link.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([^&\n?#]+)/)?.[1];
     if (id) return `https://img.youtube.com/vi/${id}/mqdefault.jpg`;
   }
-  if (content.type === 'image' && content.link && /\.(jpg|jpeg|png|gif|webp|svg|avif)(\?.*)?$/i.test(content.link)) return content.link;
-  if (content.extractedMetadata?.preview_image) return content.extractedMetadata.preview_image;
   return (content as { metadata?: { thumbnail?: string } }).metadata?.thumbnail ?? null;
 }
 

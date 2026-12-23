@@ -5,24 +5,11 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useDebounce } from './useDebounce';
 import { notify } from '@/lib/notify';
 
-export function useContent(
-  searchQuery: string,
-  selectedType: string | null,
-  selectedTags: string[]
-) {
+/** Everything the signed-in person has saved, unfiltered. Asked for once however many components use it. */
+export function useLibrary() {
   const { getToken, expressToken } = useAuth();
-  const queryClient = useQueryClient();
-  const debouncedSearch = useDebounce(searchQuery, 300);
-  const [searchResults, setSearchResults] = useState<Content[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
 
-  // Fetch all content
-  const {
-    data: allContent,
-    isLoading,
-    error,
-    refetch,
-  } = useQuery({
+  return useQuery({
     queryKey: ['content', expressToken],
     queryFn: async () => {
       const token = getToken();
@@ -36,6 +23,26 @@ export function useContent(
     staleTime: 5 * 60 * 1000, // 5 minutes
     enabled: !!expressToken, // Only fetch when we have an Express token
   });
+}
+
+export function useContent(
+  searchQuery: string,
+  selectedType: string | null,
+  selectedTags: string[]
+) {
+  const { getToken } = useAuth();
+  const queryClient = useQueryClient();
+  const debouncedSearch = useDebounce(searchQuery, 300);
+  const [searchResults, setSearchResults] = useState<Content[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+
+  // Fetch all content
+  const {
+    data: allContent,
+    isLoading,
+    error,
+    refetch,
+  } = useLibrary();
 
   // Delete mutation
   const deleteMutation = useMutation({
@@ -124,9 +131,9 @@ export function useContent(
     };
   }, [debouncedSearch, getToken, allContent]);
 
-  // Filter content by type and tags
-  const filteredContent = useMemo(() => {
-    return (allContent || []).filter((item) => {
+  // The type and tag filters narrow the whole library, and a search's results the same way
+  const [filteredContent, filteredResults] = useMemo(() => {
+    const matches = (item: Content) => {
       // Type filter
       if (selectedType && item.type !== selectedType) {
         return false;
@@ -142,13 +149,14 @@ export function useContent(
       }
 
       return true;
-    });
-  }, [allContent, selectedType, selectedTags]);
+    };
+    return [(allContent || []).filter(matches), searchResults.filter(matches)];
+  }, [allContent, searchResults, selectedType, selectedTags]);
 
   return {
     content: filteredContent,
     allContent,
-    searchResults,
+    searchResults: filteredResults,
     isLoading,
     // Also while the person is still typing, so "No results" does not flash between keystrokes
     isSearching: isSearching || (!!searchQuery.trim() && searchQuery.trim() !== debouncedSearch.trim()),

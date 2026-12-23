@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { Plus, Search, LogOut, Settings, LayoutGrid, List, X } from 'lucide-react';
 import PaperPlaneIcon from '@/components/icons/PaperPlaneIcon';
@@ -14,8 +14,11 @@ import { CapturePanel } from '@/components/brain/CapturePanel';
 import { FilterBar } from '@/components/brain/FilterBar';
 import { ShareBrainPopover } from '@/components/brain/ShareBrainPopover';
 import type { ViewMode } from '@/components/brain/layout';
+import { kindsIn } from '@/components/brain/content';
 import type { Content } from '@/lib/api';
 import { useProfile } from '@/hooks/useProfile';
+import { useLibrary } from '@/hooks/useContent';
+import { readLastKinds, saveLastKinds } from '@/lib/lastCount';
 import { notify } from '@/lib/notify';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/hooks/useDebounce';
@@ -52,6 +55,14 @@ export default function Brain() {
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [activeTab, setActiveTab] = useState<'added' | 'saved'>('added');
   const searchRef = useRef<HTMLDivElement>(null);
+
+  // Only the kinds this person has saved get a filter. Until the saves are in, the ones from the last visit
+  const { data: library } = useLibrary();
+  const [lastKinds] = useState(readLastKinds);
+  const kinds = useMemo(() => (library ? kindsIn(library) : lastKinds), [library, lastKinds]);
+  useEffect(() => {
+    if (library) saveLastKinds(kindsIn(library));
+  }, [library]);
 
   const handleAddSuccess = () => {
     queryClient.invalidateQueries({ queryKey: ['content'] });
@@ -191,6 +202,7 @@ export default function Brain() {
 
                 <div className="flex justify-center">
                   <FilterBar
+                    types={kinds}
                     selectedType={selectedType}
                     onTypeChange={setSelectedType}
                     selectedTags={selectedTags}

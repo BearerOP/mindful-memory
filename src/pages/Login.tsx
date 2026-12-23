@@ -42,8 +42,9 @@ function LastUsed() {
  * Sign in and sign up, one page at two addresses (/login and /signup). The form has the left half and
  * the product at work has the right; below `lg` the form has the whole screen.
  *
- * Nothing on this page changes height: the Google button and the line under it, each field's message
- * line and the links under the button all keep their room whether or not they have something to say.
+ * Nothing on this page changes height: the Google button and the line under it and the links under the
+ * button keep their room whether or not they have something to say, and a field's message goes at the
+ * end of its label's line, where it needs no room of its own.
  * So changing mode, a failed check or the connect step never moves a field from under the pointer.
  */
 export default function Login() {
@@ -109,7 +110,7 @@ export default function Login() {
     // The same limits the server applies, checked here so the answer is immediate
     const username = email.trim();
     const found: typeof errors = {};
-    if (!username) found.username = 'Enter your username or email.';
+    if (!username) found.username = 'Enter one to continue.';
     else if (username.length < 3) found.username = 'Use at least 3 characters.';
     else if (username.length > 100) found.username = 'Use at most 100 characters.';
     if (!password) found.password = 'Enter your password.';
@@ -184,7 +185,7 @@ export default function Login() {
           </p>
 
           {/* The same room in every mode: Google and the line under it, or what the connect step is asking for */}
-          <div className="mt-8 h-28">
+          <div className="mt-8 h-[104px]">
             {connect ? (
               <p className="max-h-full overflow-hidden text-sm leading-5 text-muted-foreground">
                 You already have an account for <span className="font-medium text-foreground [overflow-wrap:anywhere]">{connect.email}</span>.
@@ -215,7 +216,7 @@ export default function Login() {
                 </div>
 
                 {/* One line of room under Google: the divider, or what the server said about this account */}
-                <div className="mt-4 flex h-12 items-center">
+                <div className="mt-2 flex h-12 items-center">
                   {googleNote ? (
                     <p id="google-note" role="alert" className="line-clamp-2 text-left text-sm leading-5 text-earth-dark">{googleNote}</p>
                   ) : (
@@ -230,9 +231,14 @@ export default function Login() {
             )}
           </div>
 
-          <form onSubmit={handleEmailAuth} className="mt-4" noValidate>
+          <form onSubmit={handleEmailAuth} className="mt-2" noValidate>
             <div className="text-left">
-              <Label htmlFor="email">Username or Email</Label>
+              <div className="flex h-5 items-center justify-between gap-3">
+                <Label htmlFor="email" className="shrink-0">Username or Email</Label>
+                {errors.username && (
+                  <p id="email-error" role="alert" className="truncate text-[13px] leading-5 text-destructive">{errors.username}</p>
+                )}
+              </div>
               <Input
                 id="email"
                 type="text"
@@ -254,15 +260,16 @@ export default function Login() {
                 aria-describedby={errors.username ? 'email-error' : undefined}
                 required
               />
-              {/* A line of room under each field, used or not */}
-              <div className="mt-1.5 h-5 text-sm leading-5">
-                {errors.username && (
-                  <p id="email-error" role="alert" className="truncate text-destructive">{errors.username}</p>
-                )}
-              </div>
             </div>
-            <div className="mt-2.5 text-left">
-              <Label htmlFor="password">Password</Label>
+            <div className="mt-5 text-left">
+              <div className="flex h-5 items-center justify-between gap-3">
+                <Label htmlFor="password" className="shrink-0">Password</Label>
+                {errors.password ? (
+                  <p id="password-error" role="alert" className="truncate text-[13px] leading-5 text-destructive">{errors.password}</p>
+                ) : isSignUp ? (
+                  <p id="password-hint" className="truncate text-[13px] leading-5 text-muted-foreground">8 to 20 characters</p>
+                ) : null}
+              </div>
               <Input
                 id="password"
                 type="password"
@@ -280,15 +287,8 @@ export default function Login() {
                 aria-describedby={errors.password ? 'password-error' : isSignUp ? 'password-hint' : undefined}
                 required
               />
-              <div className="mt-1.5 h-5 text-sm leading-5">
-                {errors.password ? (
-                  <p id="password-error" role="alert" className="truncate text-destructive">{errors.password}</p>
-                ) : isSignUp ? (
-                  <p id="password-hint" className="truncate text-muted-foreground">8 to 20 characters.</p>
-                ) : null}
-              </div>
             </div>
-            <div className="relative mt-4">
+            <div className="relative mt-6">
               <TactileButton
                 type="submit"
                 className="h-12 w-full"
