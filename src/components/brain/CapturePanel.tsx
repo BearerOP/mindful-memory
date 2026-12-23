@@ -1,5 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
-import { ArrowLeft, ChevronDown, Image as ImageIcon, Link as LinkIcon, Loader2, Plus, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Image as ImageIcon, Link as LinkIcon, Loader2, Plus, ScanText, Sparkles, X } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { contentApi, extractApi, type Content } from '@/lib/api';
@@ -62,7 +62,7 @@ export function CapturePanel({ open, onOpenChange, editing = null, onSaved }: Ca
   const save = async () => { if (await capture.save()) close(); };
 
   return (
-    <CaptureShell capture={capture} open={open} onOpenChange={onOpenChange} label={capture.editing ? 'Edit resource' : 'Save a link'} returnFocus={returnFocus}>
+    <CaptureShell capture={capture} open={open} onOpenChange={onOpenChange} label={capture.editing ? 'Edit resource' : 'Save a link'} returnFocus={returnFocus} wide={capture.step !== 'input'}>
       <Corner c={capture} onSave={save} onClose={close} />
     </CaptureShell>
   );
@@ -79,11 +79,13 @@ interface CaptureShellProps {
   /** A prototype's own drawing of the panel names itself here, for its styles. The app leaves these out. */
   variant?: string;
   tall?: boolean;
+  /** Room for what was read: the review step's picture and summary. On a phone the panel is already as wide as it goes. */
+  wide?: boolean;
   children: React.ReactNode;
 }
 
 /** The button that becomes the panel: the growing, the focus, the page held still behind it, and the phone sheet. */
-export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, variant, tall, children }: CaptureShellProps) {
+export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, variant, tall, wide, children }: CaptureShellProps) {
   const shell = useRef<HTMLDivElement>(null);
   const body = useRef<HTMLDivElement>(null);
   const fab = useRef<HTMLButtonElement>(null);
@@ -204,6 +206,7 @@ export function CaptureShell({ capture, open, onOpenChange, label, returnFocus, 
         data-variant={variant}
         data-open={open ? '' : undefined}
         data-tall={tall ? '' : undefined}
+        data-wide={wide ? '' : undefined}
         role={open ? 'dialog' : undefined}
         aria-modal={open ? true : undefined}
         aria-label={open ? label : undefined}
@@ -431,11 +434,18 @@ export function LinkInput({ c, readOnPaste, className = 'cp-link__input' }: { c:
   );
 }
 
+export const Summary = ({ c }: { c: Capture }) => (
+  <label className="cp-f"><span>Summary</span>
+    <AutoText className="cp-area" value={c.metadata?.summary ?? ''} placeholder="What it says, in a few lines" onChange={(event) => c.updateMeta('summary', event.target.value)} />
+  </label>
+);
+
 /**
- * What the review step keeps behind "More details": everything the reader found, open to
- * correction. The words come first (summary, key points, topic), then how the save is filed.
+ * What the review step keeps behind "More details": everything else the reader found, open to
+ * correction. The words come first (key points, topic), then how the save is filed. The summary is
+ * at their head unless the step already shows it.
  */
-export function Details({ c }: { c: Capture }) {
+export function Details({ c, summary = true }: { c: Capture; summary?: boolean }) {
   const m = c.metadata;
   const [point, setPoint] = useState('');
   const newPoint = useRef<HTMLInputElement>(null);
@@ -457,9 +467,7 @@ export function Details({ c }: { c: Capture }) {
   const addPoint = () => { if (point.trim()) { c.updateMeta('key_points', [...points, point.trim()]); setPoint(''); } };
   return (
     <>
-      <label className="cp-f"><span>Summary</span>
-        <AutoText className="cp-area" value={m.summary ?? ''} placeholder="What it says, in a few lines" onChange={(event) => c.updateMeta('summary', event.target.value)} />
-      </label>
+      {summary && <Summary c={c} />}
       <div className="cp-f" role="group" aria-labelledby={`${name}-points`}><span id={`${name}-points`}>Key points</span>
         <div className="cp-points">
           {points.map((text, i) => (
@@ -501,13 +509,19 @@ export function Details({ c }: { c: Capture }) {
   );
 }
 
-/** The save as it will be kept: its picture, its title (which can be corrected here) and its site. */
-export function Preview({ c }: { c: Capture }) {
+/**
+ * The save as it will be kept: its picture, its title (which can be corrected here) and its site.
+ * `large` puts the picture across the panel, over the words. A save without one, or with one that
+ * does not load, keeps the small frame beside them: there is nothing to show in a large one.
+ */
+export function Preview({ c, large = false }: { c: Capture; large?: boolean }) {
   const m = c.metadata;
+  const [failed, setFailed] = useState<string | null>(null);
+  const picture = m?.preview_image && m.preview_image !== failed ? m.preview_image : null;
   return (
-    <div className="cp-preview">
+    <div className="cp-preview" data-large={large && picture ? '' : undefined}>
       <div className="cp-preview__thumb">
-        {m?.preview_image ? <img src={m.preview_image} alt="" /> : m ? <LinkIcon /> : <span className="shimmer" />}
+        {picture ? <img key={picture} src={picture} alt="" onError={() => setFailed(picture)} /> : m ? <LinkIcon /> : <span className="shimmer" />}
       </div>
       <div className="cp-preview__words">
         {m ? (
@@ -537,7 +551,7 @@ export function Actions({ c, onSave, onClose }: DrawingProps) {
           className={main}
           data-sound="none"
           disabled={!c.url.trim() || c.isReading}
-          iconStart={c.isReading ? <Loader2 className="cp-spin size-4" /> : <Sparkles className="size-4" />}
+          iconStart={c.isReading ? <Loader2 className="cp-spin size-4" /> : <ScanText className="size-4" />}
           onClick={() => c.read()}
         >
           {c.isReading ? 'Reading the link…' : 'Read link'}
@@ -588,10 +602,11 @@ export function Corner({ c, onSave, onClose }: DrawingProps) {
         </Reveal>
         <Reveal open={review}>
           <div className="cp-stack">
-            <Preview c={c} />
+            <Preview c={c} large />
+            <Summary c={c} />
             {/* A new link starts with its tags folded again */}
-            <Tags key={c.url} tags={c.metadata?.tags ?? []} onAdd={c.addTag} onRemove={c.removeTag} fold={5} />
-            <More key={`more ${c.url}`} label="More details"><Details c={c} /></More>
+            <div className="cp-f"><span>Tags</span><Tags key={c.url} tags={c.metadata?.tags ?? []} onAdd={c.addTag} onRemove={c.removeTag} fold={8} /></div>
+            <More key={`more ${c.url}`} label="More details"><Details c={c} summary={false} /></More>
           </div>
         </Reveal>
       </Scroll>

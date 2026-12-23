@@ -1,4 +1,4 @@
-import { ArrowLeft, ChevronDown, Image as ImageIcon, LayoutGrid, Link as LinkIcon, List, LogOut, Plus, Search, Settings, Share2, Sparkles, X } from 'lucide-react';
+import { ArrowLeft, ChevronDown, Image as ImageIcon, LayoutGrid, Link as LinkIcon, List, LogOut, Plus, ScanText, Search, Settings, Share2, Sparkles, X } from 'lucide-react';
 import { Button, Field, Roll, Spinner, Stage, Window, type Act } from '@/components/stageshow/kit';
 import '@/components/stageshow/look-query.css';
 import { QCard, SAVED, Thumb, type Saved } from './parts';
@@ -280,9 +280,9 @@ export function BrainDemo({ variant = 'hero' }: { variant?: Variant }) {
                     data-target="go"
                     data-off={!s.review && !s.url ? '' : undefined}
                   >
-                    {/* One slot for the mark: the sparkles give way to the spinner in it, and it shuts while there is nothing to wait for */}
+                    {/* One slot for the mark: the scan mark gives way to the spinner in it, and it shuts while there is nothing to wait for */}
                     <span className="bd-cap__mark" data-show={!s.review || s.saving ? '' : undefined} data-busy={s.reading || s.review ? '' : undefined}>
-                      <Sparkles />
+                      <ScanText />
                       <Spinner />
                     </span>
                     <Roll variant="fade">{s.saving ? 'Saving…' : s.review ? 'Save to brain' : s.reading ? 'Reading the link…' : 'Read link'}</Roll>

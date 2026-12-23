@@ -27,7 +27,7 @@ export function CapturePanel({ variant, services, onSaved }: CapturePanelProps) 
   const save = async () => { if (await capture.save()) close(); };
   const Drawing = { corner: Corner, bar: Bar, card: CardShaped }[variant];
   return (
-    <CaptureShell capture={capture} open={open} onOpenChange={setOpen} label="Save a link" variant={variant} tall={variant === 'bar' && (review || capture.isReading)}>
+    <CaptureShell capture={capture} open={open} onOpenChange={setOpen} label="Save a link" variant={variant} tall={variant === 'bar' && (review || capture.isReading)} wide={variant === 'corner' && review}>
       <Drawing c={capture} onSave={save} onClose={close} />
     </CaptureShell>
   );
