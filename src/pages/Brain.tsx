@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Search, LogOut, Settings, LayoutGrid, List, X } from 'lucide-react';
+import { Plus, Search, LogOut, Settings, LayoutGrid, List } from 'lucide-react';
 import PaperPlaneIcon from '@/components/icons/PaperPlaneIcon';
 import { Button } from '@/components/ui/button';
 import { TactileButton } from '@/components/craft/tactile-button';
@@ -15,6 +15,8 @@ import { FilterBar } from '@/components/brain/FilterBar';
 import { ShareBrainPopover } from '@/components/brain/ShareBrainPopover';
 import type { ViewMode } from '@/components/brain/layout';
 import { kindsIn } from '@/components/brain/content';
+import { SortMenu } from '@/components/brain/SortMenu';
+import { readSort, saveSort, type Sort } from '@/components/brain/sort';
 import type { Content } from '@/lib/api';
 import { useProfile } from '@/hooks/useProfile';
 import { useLibrary } from '@/hooks/useContent';
@@ -53,6 +55,8 @@ export default function Brain() {
   const [selectedType, setSelectedType] = useState<string | null>(null);
   const [selectedTags, setSelectedTags] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<ViewMode>('grid');
+  const [sort, setSort] = useState<Sort>(readSort);
+  const changeSort = (next: Sort) => { setSort(next); saveSort(next); };
   const [activeTab, setActiveTab] = useState<'added' | 'saved'>('added');
   const searchRef = useRef<HTMLDivElement>(null);
 
@@ -94,14 +98,6 @@ export default function Brain() {
   };
 
   const debouncedSearch = useDebounce(searchQuery, 300);
-
-  const isNarrowed = !!searchQuery || !!selectedType || selectedTags.length > 0 || activeTab !== 'added';
-  const showEverything = () => {
-    setSearchQuery('');
-    setSelectedType(null);
-    setSelectedTags([]);
-    setActiveTab('added');
-  };
 
   useEffect(() => {
     // Only scroll if there's an actual query or filter active
@@ -216,7 +212,7 @@ export default function Brain() {
             <main className="relative z-20 bg-white/95 backdrop-blur-xl rounded-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]">
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-8">
-                  <div className="flex items-center gap-6" role="tablist" aria-label="Which resources to show">
+                  <div className="flex items-center gap-3 min-[360px]:gap-6" role="tablist" aria-label="Which resources to show">
                     {tabs.map((tab) => (
                       <button
                         key={tab.id}
@@ -249,7 +245,8 @@ export default function Brain() {
                     ))}
                   </div>
 
-                  <div className="flex items-center gap-4">
+                  <div className="flex items-center gap-2 sm:gap-3">
+                    <SortMenu value={sort} onChange={changeSort} searching={!!searchQuery.trim()} />
                     <div className="flex bg-[#957e5e]/5 p-1 rounded-lg border border-earth/5" role="group" aria-label="Layout">
                       {views.map(({ id, label, icon: Icon }) => (
                         <button
@@ -273,16 +270,6 @@ export default function Brain() {
                         </button>
                       ))}
                     </div>
-
-                    {/* Back to everything, from a search, a filter or the Saved tab. Nothing to do when nothing is narrowed */}
-                    <button
-                      type="button"
-                      onClick={showEverything}
-                      disabled={!isNarrowed}
-                      className="hidden sm:flex items-center gap-2 text-[#4a3f35]/50 enabled:hover:text-[#4a3f35] transition-[color,opacity] duration-200 text-[11px] uppercase tracking-widest font-bold disabled:opacity-40 disabled:cursor-default"
-                    >
-                      Browse all <X className={`w-3.5 h-3.5 transition-opacity duration-200 ${isNarrowed ? 'opacity-100' : 'opacity-0'}`} />
-                    </button>
                   </div>
                 </div>
 
@@ -291,6 +278,8 @@ export default function Brain() {
                     searchQuery={searchQuery}
                     selectedType={selectedType}
                     selectedTags={selectedTags}
+                    sort={sort}
+                    onSortChange={changeSort}
                     viewMode={viewMode}
                     activeTab={activeTab}
                     onAdd={() => setIsAddModalOpen(true)}

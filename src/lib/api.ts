@@ -76,6 +76,8 @@ export interface Content {
   title: string;
   tags: Tag[];
   createdAt: string;
+  /** Its place in the person's own order. */
+  position?: number;
   extractedMetadata?: ExtractedMetadata;
   userId?: {
     username: string;
@@ -88,6 +90,7 @@ export interface SearchResult {
   type: ContentType;
   link: string;
   tags: Tag[];
+  createdAt?: string;
   score?: number;
   extractedMetadata?: ExtractedMetadata;
 }

@@ -9,6 +9,7 @@ interface SortableContentCardProps {
     index: number;
     viewMode?: ViewMode;
     morphGroup?: string;
+    layoutKey?: string;
     onDelete: (id: string) => void;
     onEdit: (content: Content) => void;
     onRefetch?: (content: Content) => void;
@@ -20,6 +21,7 @@ export function SortableContentCard({
     index,
     viewMode = 'grid',
     morphGroup,
+    layoutKey,
     onDelete,
     onEdit,
     onRefetch,
@@ -61,6 +63,7 @@ export function SortableContentCard({
                 index={index}
                 viewMode={viewMode}
                 morphGroup={morphGroup}
+                layoutKey={layoutKey}
                 onDelete={onDelete}
                 onEdit={onEdit}
                 onRefetch={onRefetch}

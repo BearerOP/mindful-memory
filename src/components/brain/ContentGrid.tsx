@@ -1,6 +1,7 @@
 import { createPortal } from 'react-dom';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { useQueryClient } from '@tanstack/react-query';
 import {
   DndContext,
   closestCenter,
@@ -43,11 +44,15 @@ import { TactileButton } from '@/components/craft/tactile-button';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { contentApi } from '@/lib/api';
+import { notify } from '@/lib/notify';
+import { sortSaves, type Sort } from './sort';
 
 interface ContentGridProps {
   searchQuery: string;
   selectedType: string | null;
   selectedTags: string[];
+  sort: Sort;
+  onSortChange: (sort: Sort) => void;
   viewMode?: ViewMode;
   activeTab?: 'added' | 'saved';
   onRefetch?: () => void;
@@ -65,12 +70,15 @@ export function ContentGrid({
   searchQuery,
   selectedType,
   selectedTags,
+  sort,
+  onSortChange,
   viewMode = 'grid',
   activeTab = 'added',
   onEdit,
   onAdd,
 }: ContentGridProps) {
   const { getToken } = useAuth();
+  const queryClient = useQueryClient();
   const {
     content: remoteContent,
     isLoading,
@@ -89,11 +97,10 @@ export function ContentGrid({
   const [activeId, setActiveId] = useState<string | null>(null);
   const [idToDelete, setIdToDelete] = useState<string | null>(null);
 
+  const ordered = useMemo(() => sortSaves(remoteContent, sort), [remoteContent, sort]);
   useEffect(() => {
-    if (remoteContent) {
-      setItems(remoteContent);
-    }
-  }, [remoteContent]);
+    setItems(ordered);
+  }, [ordered]);
 
   // The next visit shows this many placeholders while it loads, not a fixed six.
   // Only the whole library counts: a search or a filter is never what a visit opens on.
@@ -148,7 +155,22 @@ export function ContentGrid({
     document.addEventListener('click', swallowClick.current, true);
   };
 
-  const handleDragEnd = async (event: DragEndEvent) => {
+  /** Puts the whole library in this order: on the page at once, then on the server, for the next visit. */
+  const arrange = async (ids: string[]) => {
+    const places = new Map(ids.map((id, place) => [id, place]));
+    queryClient.setQueriesData<Content[]>({ queryKey: ['content'] }, (saves) =>
+      saves?.map((save) => ({ ...save, position: places.get(save.contentId) ?? save.position })));
+    const token = getToken();
+    if (!token) return;
+    try {
+      await contentApi.reorder(ids.map((contentId, position) => ({ contentId, position })), token);
+    } catch (error) {
+      console.error('[ContentGrid] Failed to persist reorder:', error);
+      notify.error({ title: 'Order not saved', description: 'Your cards will be back in their old places next time. Try moving one again.' });
+    }
+  };
+
+  const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
     // The click, if there is one, comes right after this pointer-up
     window.setTimeout(stopSwallowing, 0);
@@ -161,17 +183,19 @@ export function ContentGrid({
       setItems(newItems);
 
       if (!searchQuery && !selectedType && selectedTags.length === 0) {
-        const token = getToken();
-        if (token) {
-          try {
-            const positions = newItems.map((item, index) => ({
-              contentId: item.contentId,
-              position: index
-            }));
-            await contentApi.reorder(positions, token);
-          } catch (error) {
-            console.error('[ContentGrid] Failed to persist reorder:', error);
-          }
+        // Read from the library, not the page: saves that were never moved share one place, and stay as they were saved
+        const before = sortSaves(remoteContent, 'mine').map((item) => item.contentId);
+        arrange(newItems.map((item) => item.contentId));
+        // A card moved by hand has no place in an order by date or title. What is on screen, with the
+        // card where it was dropped, becomes their own order; one they had made earlier can be had back
+        if (sort !== 'mine') {
+          onSortChange('mine');
+          notify.success({
+            title: 'Now in your order',
+            description: 'Cards stay where you put them. New ones go to the end.',
+            duration: 8000,
+            button: { title: 'Undo', onClick: () => { arrange(before); onSortChange(sort); } },
+          }, null);
         }
       }
     }
@@ -237,6 +261,7 @@ export function ContentGrid({
                 index={index}
                 viewMode={viewMode}
                 morphGroup="brain"
+                layoutKey={sort}
                 onDelete={handleDelete}
                 onEdit={handleEdit}
                 onRefetch={hasPage(item) ? refetch : undefined}

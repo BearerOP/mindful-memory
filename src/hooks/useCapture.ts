@@ -211,7 +211,8 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
         title,
         tags: tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
         contentId: editing ? editing.contentId : crypto.randomUUID(),
-        createdAt: editing ? editing.createdAt : new Date().toISOString(),
+        // The server asks for a date, and a search result of an old save can come without one. An update never changes it
+        createdAt: editing?.createdAt || new Date().toISOString(),
         extractedMetadata: { ...metadata, title, tags },
       };
       if (editing) {
