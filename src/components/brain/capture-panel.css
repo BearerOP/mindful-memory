@@ -33,6 +33,8 @@
 .cp-shell { animation: cp-enter 200ms ease-out; }
 @keyframes cp-enter { from { opacity: 0; } }
 .cp-shell[data-open] { width: var(--cp-w); border-radius: 26px; background: #fcfaf8; box-shadow: 0 30px 70px -20px rgba(60, 45, 30, 0.45), 0 0 0 1px rgba(149, 126, 94, 0.2); }
+/* The review step has more to show, so the panel takes more of the page */
+@media (min-width: 640px) { .cp-shell[data-wide] { --cp-w: min(560px, calc(100vw - 5rem)); } }
 /* Once it has arrived the content sets the height, so a later step resizes the same panel */
 .cp-shell[data-phase='open'] { display: flex; flex-direction: column; height: auto; }
 /* As the button it is raised like the app's other buttons (tactile-button.tsx): lit from above, shaded
@@ -46,7 +48,8 @@
    button is: the panel grows over it and it fades in just behind, never stretched */
 .cp-body { position: absolute; right: 0; bottom: 0; display: flex; flex-direction: column; width: var(--cp-w); max-height: var(--cp-max); opacity: 0; transition: opacity 110ms ease-out; }
 .cp-shell[data-open] .cp-body { opacity: 1; transition: opacity 200ms ease-out 90ms; }
-.cp-shell[data-phase='open'] .cp-body { position: static; min-height: 0; }
+/* Still held to the right edge, so a step that is wider is uncovered from that side and not pushed across */
+.cp-shell[data-phase='open'] .cp-body { position: static; align-self: flex-end; min-height: 0; }
 
 .cp-fab { position: absolute; right: 0; bottom: 0; display: grid; place-items: center; width: 56px; height: 56px; padding: 0; border: 0; border-radius: 50%; background: rgba(74, 63, 53, 0); color: #fff; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; transition: right 260ms var(--cp-ease), bottom 260ms var(--cp-ease), width 260ms var(--cp-ease), height 260ms var(--cp-ease), background-color 180ms ease-out, color 180ms ease-out; }
 .cp-fab svg { width: 24px; height: 24px; transition: rotate 260ms var(--cp-ease), scale 260ms var(--cp-ease); }
@@ -165,6 +168,13 @@ textarea.cp-preview__title::-webkit-scrollbar { display: none; }
 textarea.cp-preview__title:focus-visible { border-color: rgba(149, 126, 94, 0.5); background: rgba(149, 126, 94, 0.07); }
 .cp-words__title::placeholder { color: rgba(31, 27, 24, 0.34); }
 @media (hover: hover) { .cp-preview__title:hover, .cp-words__title:hover { border-color: rgba(149, 126, 94, 0.3); } }
+/* The picture across the panel, in the shape link previews are made in (1200 by 630), so none of it is cut.
+   A short window takes some of its height, to leave the words and the actions in view */
+.cp-preview[data-large] { flex-direction: column; }
+.cp-preview[data-large] .cp-preview__thumb { width: 100%; height: auto; max-height: 36dvh; aspect-ratio: 1200 / 630; border-radius: 16px; }
+.cp-preview[data-large] .cp-preview__thumb::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(40, 30, 20, 0.08); pointer-events: none; }
+.cp-preview[data-large] .cp-preview__words { gap: 4px; }
+.cp-preview[data-large] textarea.cp-preview__title { min-height: 31px; max-height: 81px; font-size: 19px; line-height: 25px; }
 .cp-preview__bars { display: grid; align-content: center; gap: 9px; }
 .cp-preview__bars span { height: 11px; border-radius: 4px; }
 .cp-preview__bars span + span { width: 58%; }

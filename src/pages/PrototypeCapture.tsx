@@ -99,7 +99,7 @@ export default function PrototypeCapture() {
                 </div>
               </div>
             </section>
-            <main className="relative z-20 bg-white/95 backdrop-blur-xl rounded-t-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]">
+            <main className="relative z-20 bg-white/95 backdrop-blur-xl rounded-[2.5rem] pt-12 px-4 md:px-8 border-t border-white shadow-[0_-15px_40px_-15px_rgba(149,126,94,0.1)]">
               <div className="max-w-6xl mx-auto">
                 <div className="flex items-center justify-between mb-8">
                   <div className="flex items-center gap-6">

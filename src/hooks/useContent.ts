@@ -112,7 +112,7 @@ export function useContent(
             title: r.title,
             tags: r.tags,
             extractedMetadata: r.extractedMetadata,
-            createdAt: new Date().toISOString(),
+            createdAt: r.createdAt ?? '',
           }));
           setSearchResults(results);
         }

@@ -43,7 +43,7 @@ const BLANK = {
   source_specific: {}, _editable: EDITABLE,
 };
 /** The reader can leave fields out. Each one the form or the save reads gets its empty value, so both can trust the shape. */
-const whole = (read: Partial<ExtractedMetadata>, link: string): ExtractedMetadata => ({
+export const whole = (read: Partial<ExtractedMetadata>, link: string): ExtractedMetadata => ({
   ...BLANK,
   embedding_text: '',
   ...read,
@@ -211,7 +211,8 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
         title,
         tags: tags.map((t, i) => ({ tagId: `tag-${Date.now()}-${i}`, title: t })),
         contentId: editing ? editing.contentId : crypto.randomUUID(),
-        createdAt: editing ? editing.createdAt : new Date().toISOString(),
+        // The server asks for a date, and a search result of an old save can come without one. An update never changes it
+        createdAt: editing?.createdAt || new Date().toISOString(),
         extractedMetadata: { ...metadata, title, tags },
       };
       if (editing) {
