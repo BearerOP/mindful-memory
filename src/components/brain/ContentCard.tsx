@@ -20,7 +20,7 @@ import { Content, ContentType } from '@/lib/api';
 import { easeOut, gridItemVariants, layoutMorph } from '@/lib/motion';
 import { notify } from '@/lib/notify';
 import type { SoundName } from '@/components/ui/sound';
-import { formatDate, hostOf, thumbnailOf } from './content';
+import { formatDate, sourceOf, thumbnailOf } from './content';
 import { cardShapeFor, cardShapeVars, useNarrow, type ViewMode } from './layout';
 import './content-card.css';
 
@@ -120,7 +120,7 @@ export function ContentCard({
 
   const picture = thumbnailOf(content);
   const thumbnail = picture === failedSrc ? null : picture;
-  const host = hostOf(content.link);
+  const host = sourceOf(content);
   const mark = typeIcons[content.type] ?? <LinkIcon />;
 
   return (

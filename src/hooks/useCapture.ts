@@ -1,13 +1,14 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { notify } from '@/lib/notify';
 import { playSound } from '@/components/ui/sound';
-import type { Content, ContentType, ExtractedMetadata, ExtractPayload } from '@/lib/api';
+import { ApiError, type Content, type ContentType, type ExtractedMetadata, type ExtractPayload } from '@/lib/api';
 import { kindOfLink } from '@/lib/kind';
+import { asBase64, preparePicture, type Picture } from '@/lib/picture';
 import { isHttpUrl, normalizeUrl } from '@/lib/urls';
 
 /**
- * What the capture panel does, apart from how it is drawn: read the link, review, save; or open a
- * save that is already kept, and change it. The steps, the checks, the messages and the calls are
+ * What the capture panel does, apart from how it is drawn: read a link or a picture, review, save; or
+ * open a save that is already kept, and change it. The steps, the checks, the messages and the calls are
  * the ones the dialog it replaced had. The calls are passed in: the app gives
  * `extractApi.extract`, `contentApi.create`, `contentApi.update` and its sign-in token; a prototype
  * page gives stand-ins.
@@ -31,6 +32,8 @@ export interface CaptureServices {
 }
 
 export type CaptureStep = 'input' | 'review' | 'saving';
+/** What is being saved: a page at an address, or a picture of the person's own. */
+export type CaptureKind = 'link' | 'image';
 
 const EDITABLE = {
   title: true, summary: true, main_topic: true, key_points: true, tags: true, categories: true, topics: true, author: true,
@@ -60,7 +63,11 @@ const cleanTag = (value: string) => value.toLowerCase().trim().replace(/[^a-z0-9
 
 export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (content: Omit<Content, 'userId'>) => void } = {}) {
   const [step, setStep] = useState<CaptureStep>('input');
+  const [kind, setKind] = useState<CaptureKind>('link');
   const [url, setUrl] = useState('');
+  const [picture, setPicture] = useState<Picture | null>(null);
+  // A picture is being opened and made ready. A large photo takes a moment
+  const [isPreparing, setIsPreparing] = useState(false);
   const [notes, setNotes] = useState('');
   const [inputTags, setInputTags] = useState<string[]>([]);
   const [isReading, setIsReading] = useState(false);
@@ -70,7 +77,18 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
   // Whether what is on the review step was read by the AI just now. False after a read that failed, and when editing
   const [aiRead, setAiRead] = useState(false);
 
+  // Counts the things asked for. An answer that comes after the form was emptied, or after another
+  // picture was chosen, belongs to a form that is gone, and is dropped
+  const asked = useRef(0);
+
+  // The picture's address in this tab holds the whole picture in memory until it is let go
+  useEffect(() => () => { if (picture) URL.revokeObjectURL(picture.url); }, [picture]);
+
   const reset = () => {
+    asked.current += 1;
+    setKind('link');
+    setPicture(null);
+    setIsPreparing(false);
     setStep('input');
     setUrl('');
     setNotes('');
@@ -84,6 +102,10 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
   /** Opens a kept save at the review step, with its own fields filled in. */
   const begin = (content: Content) => {
     const kept: Partial<ExtractedMetadata> = content.extractedMetadata ?? {};
+    asked.current += 1;
+    setKind('link');
+    setPicture(null);
+    setIsPreparing(false);
     setEditing(content);
     setAiRead(false);
     setIsReading(false);
@@ -121,8 +143,65 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
   };
   const removeInputTag = (tag: string) => setInputTags((now) => now.filter((t) => t !== tag));
 
-  /** `given` is for a link that has just been pasted, before the field's own state has caught up. */
+  /** A picture that was chosen, dropped or pasted. It takes the place of the one before. */
+  const takePicture = async (file: File) => {
+    if (step !== 'input' || isReading) return;
+    const mine = (asked.current += 1);
+    setKind('image');
+    setIsPreparing(true);
+    try {
+      const ready = await preparePicture(file);
+      if (mine !== asked.current) { URL.revokeObjectURL(ready.url); return; }
+      setPicture(ready);
+      if (ready.stilled) notify.warning({ title: 'Kept as a still picture', description: 'A GIF over 3 MB can only be saved as its first frame.' });
+    } catch (error) {
+      if (mine !== asked.current) return;
+      notify.error({ title: 'Not opened', description: error instanceof Error ? error.message : 'This picture could not be opened.' });
+    } finally {
+      if (mine === asked.current) setIsPreparing(false);
+    }
+  };
+  const dropPicture = () => { asked.current += 1; setPicture(null); setIsPreparing(false); };
+
+  const readPicture = async () => {
+    if (!picture || isReading) return;
+    const token = services.getToken();
+    if (!token) {
+      notify.error({ title: 'Not authenticated', description: 'Please sign in.' });
+      return;
+    }
+    const mine = (asked.current += 1);
+    setIsReading(true);
+    playSound('swoosh');
+    try {
+      const { success, metadata: found } = await services.extract(
+        { base64_image: await asBase64(picture.blob), image_mime_type: picture.blob.type, user_tags: inputTags, user_notes: notes.trim() || undefined }, token);
+      if (mine !== asked.current) return;
+      if (!success || !found) throw new Error('Invalid response from extraction');
+      // The server answers with the words even when the picture itself could not be kept. Without its address there is nothing to save
+      if (!found.preview_image) throw new ApiError('The picture could not be stored. Please try again.', 502);
+      // Whatever the picture is of (the reader calls a screenshot of a tweet a tweet), what is saved is an image. The type can be changed on the review
+      setMetadata({ ...whole(found, 'Untitled image'), source_type: 'image' });
+      setAiRead(true);
+      setStep('review');
+      playSound('notification');
+    } catch (error) {
+      if (mine !== asked.current) return;
+      console.error('[capture] The picture could not be read', error);
+      // Unlike a link, a picture has no address until the server has taken it, so there is no filling in by hand. It stays, to be tried again
+      const said = error instanceof ApiError && error.status !== 500;
+      notify.error({ title: 'Image not read', description: said ? error.message : 'It is still here, so you can try again in a moment.' });
+    } finally {
+      if (mine === asked.current) setIsReading(false);
+    }
+  };
+
+  /** Reads what the panel is on: the picture, or the link. `given` is for a link that has just been pasted, before the field's own state has caught up. */
   const read = async (given?: string) => {
+    if (kind === 'image' && given === undefined) return readPicture();
+    setKind('link');
+    // A picture still being opened is let go: its answer will be dropped
+    setIsPreparing(false);
     const typed = given ?? url;
     if (!typed.trim() || isReading) return;
     // "example.com" is accepted and saved as https://example.com
@@ -138,11 +217,13 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
       return;
     }
 
+    const mine = (asked.current += 1);
     setIsReading(true);
     // Heard here, not on the button: a link is also sent with Enter, and by pasting it
     playSound('swoosh');
     try {
       const result = await services.extract({ url: link, user_tags: inputTags, user_notes: notes.trim() || undefined }, token);
+      if (mine !== asked.current) return;
       if (result.success && result.metadata) {
         setMetadata(whole(result.metadata, link));
         setAiRead(true);
@@ -152,21 +233,24 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
       }
       throw new Error('Invalid response from extraction');
     } catch (primaryError) {
+      if (mine !== asked.current) return;
       console.warn('[capture] In-house extraction failed, trying the fallback...', primaryError);
       try {
         const analysis = await services.fallback?.(link);
+        if (mine !== asked.current) return;
         if (!analysis) throw new Error('Fallback extraction also failed');
         setMetadata({ ...BLANK, title: analysis.title || link, source_type: analysis.type || 'link', tags: [...inputTags, ...(analysis.suggestedTags || [])], embedding_text: analysis.title || link });
         setStep('review');
         notify.warning({ title: 'Basic extraction used', description: 'Could not run full AI extraction. You can still edit the fields manually.' });
       } catch (fallbackError) {
+        if (mine !== asked.current) return;
         console.error('[capture] All extraction attempts failed', fallbackError);
         setMetadata({ ...BLANK, title: titleFromUrl(link), source_type: typeFromUrl(link), platform: domainOf(link), tags: [...inputTags], embedding_text: titleFromUrl(link) });
         setStep('review');
         notify.error({ title: 'Extraction unavailable', description: 'AI assistant is offline. Please fill in the details manually.' });
       }
     } finally {
-      setIsReading(false);
+      if (mine === asked.current) setIsReading(false);
     }
   };
 
@@ -181,7 +265,8 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
 
   /** Resolves true when the save went through. */
   const save = async () => {
-    const finalUrl = normalizeUrl(url) || metadata?.preview_image;
+    // A picture's link is the address the server gave it. A link typed before the switch to Image is not it
+    const finalUrl = kind === 'image' ? metadata?.preview_image : normalizeUrl(url);
     if (!finalUrl || !metadata?.title?.trim()) {
       notify.error({ title: 'Missing fields', description: 'Please provide a URL or upload an image, and ensure the title is filled.' });
       return false;
@@ -234,8 +319,8 @@ export function useCapture(services: CaptureServices, { onSaved }: { onSaved?: (
   };
 
   return {
-    step, url, notes, inputTags, isReading, metadata, editing, aiRead,
-    setUrl, setNotes, addInputTag, removeInputTag, read, updateMeta, addTag, removeTag, save, reset, begin,
+    step, kind, url, picture, notes, inputTags, isReading, isPreparing, metadata, editing, aiRead,
+    setKind, takePicture, dropPicture, setUrl, setNotes, addInputTag, removeInputTag, read, updateMeta, addTag, removeTag, save, reset, begin,
     back: () => setStep('input'),
     /** The tags on show: the ones typed before reading, then the ones on the review. */
     tags: step === 'input' ? inputTags : metadata?.tags ?? [],

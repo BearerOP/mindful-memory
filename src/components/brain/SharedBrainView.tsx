@@ -6,7 +6,7 @@ import type { Content, ContentType } from '@/lib/api';
 import { easeOut } from '@/lib/motion';
 import { ContentCard } from './ContentCard';
 import { ContentCardSkeleton } from './ContentCardSkeleton';
-import { hostOf } from './content';
+import { sourceOf } from './content';
 import { contentLayoutClass } from './layout';
 import './shared-brain.css';
 
@@ -29,7 +29,7 @@ const KINDS: Record<ContentType, { label: string; icon: React.ReactNode }> = {
 
 /** Everything about a save that the search looks through, in lower case. */
 const wordsOf = (item: Content) =>
-  [item.title, hostOf(item.link), item.type, KINDS[item.type]?.label ?? '', ...(item.tags ?? []).map((tag) => tag.title)].join(' ').toLowerCase();
+  [item.title, sourceOf(item), item.type, KINDS[item.type]?.label ?? '', ...(item.tags ?? []).map((tag) => tag.title)].join(' ').toLowerCase();
 
 /**
  * The owner's name, when the page can show one. The server sends each save's `userId.username`

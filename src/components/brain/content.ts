@@ -28,6 +28,12 @@ export function hostOf(link: string): string {
   }
 }
 
+/** Whether a save is a picture the person uploaded. Its link is the picture's own address in the app's storage. */
+export const isUpload = ({ link, extractedMetadata }: Pick<Content, 'link' | 'extractedMetadata'>) => !!link && link === extractedMetadata?.preview_image;
+
+/** Where a save is from, in a word or two: its site, or that it was uploaded. The storage's address would say nothing to anyone. */
+export const sourceOf = (content: Pick<Content, 'link' | 'extractedMetadata'>): string => (isUpload(content) ? 'Uploaded image' : hostOf(content.link));
+
 /** "Mar 4", with the year when it is not this one. */
 export function formatDate(value: string): string {
   const date = new Date(value);

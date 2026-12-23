@@ -1,9 +1,9 @@
 import { useState } from 'react';
-import { ArrowLeft, Link as LinkIcon, Loader2, SlidersHorizontal, Sparkles } from 'lucide-react';
+import { ArrowLeft, Image as ImageIcon, Link as LinkIcon, Loader2, SlidersHorizontal, Sparkles } from 'lucide-react';
 import type { Content } from '@/lib/api';
 import { formatDate, hostOf } from '@/components/brain/content';
 import { useCapture, type CaptureServices } from '@/hooks/useCapture';
-import { Actions, AiRead, CaptureShell, Corner, Details, Kind, LinkInput, More, Notes, Preview, Reveal, Tags, type DrawingProps } from '@/components/brain/CapturePanel';
+import { Actions, AiRead, CaptureShell, Corner, Details, LinkInput, More, Notes, Preview, Reveal, Tags, type DrawingProps } from '@/components/brain/CapturePanel';
 import './proto.css';
 
 /**
@@ -11,6 +11,14 @@ import './proto.css';
  * and is the app's own now (components/brain/CapturePanel), with the shell and the parts all three
  * share; the bar and the card are drawn here from those parts.
  */
+/** The bar and the card were drawn for links alone, and stay as they were. */
+const Kind = () => (
+  <div className="cp-kind">
+    <span className="cp-kind__item" data-on=""><LinkIcon />Link</span>
+    <span className="cp-kind__item"><ImageIcon />Image</span>
+  </div>
+);
+
 export type CaptureVariant = 'corner' | 'bar' | 'card';
 
 interface CapturePanelProps {
@@ -28,7 +36,7 @@ export function CapturePanel({ variant, services, onSaved }: CapturePanelProps) 
   const Drawing = { corner: Corner, bar: Bar, card: CardShaped }[variant];
   return (
     <CaptureShell capture={capture} open={open} onOpenChange={setOpen} label="Save a link" variant={variant} tall={variant === 'bar' && (review || capture.isReading)} wide={variant === 'corner' && review}>
-      <Drawing c={capture} onSave={save} onClose={close} />
+      <Drawing c={capture} open={open} onSave={save} onClose={close} />
     </CaptureShell>
   );
 }
