@@ -1,6 +1,6 @@
 import { motion } from 'framer-motion';
 import { Brain, Plus, Search, Sparkles } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { TactileButton } from '@/components/craft/tactile-button';
 import { easeOut } from '@/lib/motion';
 
 interface EmptyStateProps {
@@ -59,14 +59,9 @@ export function EmptyState({ hasFilters, onAdd }: EmptyStateProps) {
         Add articles, videos, products, or anything you want to remember.
       </p>
 
-      <Button
-        size="lg"
-        className="rounded-xl glow-purple hover:scale-105 transition-transform bg-earth text-white"
-        onClick={() => onAdd?.()}
-      >
-        <Plus className="w-5 h-5 mr-2" />
+      <TactileButton data-sound="open" iconStart={<Plus />} onClick={() => onAdd?.()}>
         Add your first resource
-      </Button>
+      </TactileButton>
     </motion.div>
   );
 }

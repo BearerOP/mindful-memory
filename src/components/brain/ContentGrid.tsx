@@ -30,14 +30,14 @@ import { contentLayoutClass, ViewMode } from './layout';
 import { readLastCount, saveLastCount } from '@/lib/lastCount';
 import {
   AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import * as AlertDialogPrimitive from '@radix-ui/react-alert-dialog';
+import { TactileButton } from '@/components/craft/tactile-button';
 
 import { useAuth } from '@/contexts/AuthContext';
 import { contentApi } from '@/lib/api';
@@ -274,15 +274,14 @@ export function ContentGrid({
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter className="gap-2">
-            <AlertDialogCancel className="rounded-full border-earth/20 hover:bg-earth/5 font-medium transition-colors">
+            {/* The dialog's own two buttons, drawn as the app's buttons are. `render` keeps them Radix's:
+                Cancel still takes focus when the dialog opens, and both still close it */}
+            <TactileButton variant="secondary" size="md" rounded className="mt-2 h-10 px-5 sm:mt-0" data-slot="alert-dialog-close" render={<AlertDialogPrimitive.Cancel />}>
               Cancel
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={confirmDelete}
-              className="rounded-full bg-destructive text-destructive-foreground hover:bg-destructive/90 font-medium transition-colors"
-            >
+            </TactileButton>
+            <TactileButton variant="destructive" size="md" rounded className="h-10 px-5" onClick={confirmDelete} render={<AlertDialogPrimitive.Action />}>
               Delete Permanently
-            </AlertDialogAction>
+            </TactileButton>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

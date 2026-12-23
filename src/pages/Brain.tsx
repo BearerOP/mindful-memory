@@ -3,6 +3,8 @@ import { motion } from 'framer-motion';
 import { Plus, Search, LogOut, Settings, LayoutGrid, List, X } from 'lucide-react';
 import PaperPlaneIcon from '@/components/icons/PaperPlaneIcon';
 import { Button } from '@/components/ui/button';
+import { TactileButton } from '@/components/craft/tactile-button';
+import { SoundToggle, playSound } from '@/components/ui/sound';
 import { Input } from '@/components/ui/input';
 import { useAuth } from '@/contexts/AuthContext';
 import { useNavigate } from 'react-router-dom';
@@ -14,7 +16,7 @@ import { ShareBrainPopover } from '@/components/brain/ShareBrainPopover';
 import type { ViewMode } from '@/components/brain/layout';
 import type { Content } from '@/lib/api';
 import { useProfile } from '@/hooks/useProfile';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
 import { useQueryClient } from '@tanstack/react-query';
 import { useDebounce } from '@/hooks/useDebounce';
 import { easeOut, markerSlide } from '@/lib/motion';
@@ -61,12 +63,14 @@ export default function Brain() {
       await signOut();
       navigate('/');
     } catch (error) {
-      sileo.error({ title: 'Sign out failed', description: 'Could not sign out. Please try again.' });
+      notify.error({ title: 'Sign out failed', description: 'Could not sign out. Please try again.' });
     }
   };
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
+    // Sent with the button or with Enter: heard here for both
+    playSound('swoosh');
     scrollToSearch();
   };
 
@@ -144,10 +148,12 @@ export default function Brain() {
 
                 <div className="flex shrink-0 items-center gap-3">
                   <ShareBrainPopover />
+                  {/* Not on a phone, where there is no room beside the name: Settings has the same switch */}
+                  <SoundToggle className="hidden size-10 rounded-full text-[#4a3f35] hover:bg-black/5 hover:text-[#4a3f35] sm:flex [&_svg]:size-5 [&_svg]:stroke-2" />
                   <Button variant="ghost" size="icon" aria-label="Settings" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={() => navigate('/settings')}>
                     <Settings className="w-5 h-5" />
                   </Button>
-                  <Button variant="ghost" size="icon" aria-label="Sign out" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={handleSignOut}>
+                  <Button variant="ghost" size="icon" aria-label="Sign out" data-sound="close" className="rounded-full w-10 h-10 text-[#4a3f35] hover:bg-black/5" onClick={handleSignOut}>
                     <LogOut className="w-5 h-5" />
                   </Button>
                 </div>
@@ -175,9 +181,9 @@ export default function Brain() {
                         className="w-full h-14 pl-14 pr-6 rounded-2xl bg-white/60 backdrop-blur-md border border-[#957e5e]/20 text-[#4a3f35] placeholder:text-[#4a3f35]/40 focus-visible:ring-[#957e5e]/30 focus-visible:bg-white transition-[background-color,border-color,box-shadow] duration-200 text-lg shadow-xl"
                       />
                       <div className="absolute right-4 flex items-center gap-2">
-                        <Button size="icon" className="w-8 h-8 rounded-lg bg-[#957e5e] text-white hover:bg-[#4a3f35] shadow-lg transition-transform active:scale-95">
-                          <PaperPlaneIcon className="w-4 h-4" />
-                        </Button>
+                        <TactileButton type="submit" size="sm" aria-label="Search" data-sound="none" className="size-8 rounded-lg px-0">
+                          <PaperPlaneIcon className="size-4" />
+                        </TactileButton>
                       </div>
                     </div>
                   </form>
@@ -203,6 +209,7 @@ export default function Brain() {
                       <button
                         key={tab.id}
                         role="tab"
+                        data-sound="select"
                         aria-selected={activeTab === tab.id}
                         onClick={() => setActiveTab(tab.id)}
                         className={`relative grid pb-2 text-sm uppercase tracking-wider transition-colors duration-200 ${activeTab === tab.id ? 'text-[#4a3f35] font-bold' : 'text-[#4a3f35]/30 hover:text-[#4a3f35] font-medium'}`}
@@ -237,6 +244,8 @@ export default function Brain() {
                           key={id}
                           type="button"
                           aria-label={label}
+                          // One of two is chosen: not a switch going on or off, which is how a pressed state would sound
+                          data-sound="select"
                           aria-pressed={viewMode === id}
                           onClick={() => setViewMode(id)}
                           className={`relative flex h-7 w-7 items-center justify-center rounded-md outline-none transition-colors duration-200 focus-visible:ring-2 focus-visible:ring-[#957e5e]/50 ${viewMode === id ? 'text-[#957e5e]' : 'text-[#957e5e]/40 hover:text-[#957e5e]/70'}`}

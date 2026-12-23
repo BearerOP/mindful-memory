@@ -1,14 +1,15 @@
 import { motion } from 'framer-motion';
 import { ArrowLeft, User, Bell, Palette, Shield, Share2 } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { Button } from '@/components/ui/button';
+import { TactileButton } from '@/components/craft/tactile-button';
+import { setSoundMuted, useSoundMuted } from '@/components/ui/sound';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import { Label } from '@/components/ui/label';
 
 import { useProfile } from '@/hooks/useProfile';
 import { NothingToShareError, useBrainShare } from '@/hooks/useBrainShare';
-import { sileo } from 'sileo';
+import { notify } from '@/lib/notify';
 
 const containerVariants = {
   hidden: { opacity: 0 },
@@ -28,6 +29,7 @@ const itemVariants = {
 export default function Settings() {
   const { profile } = useProfile();
   const share = useBrainShare();
+  const soundMuted = useSoundMuted();
 
   const signInMethods = [profile?.hasPassword && 'Password', profile?.hasGoogle && 'Google'].filter(Boolean).join(' and ');
 
@@ -36,9 +38,9 @@ export default function Settings() {
       await share.setShared(on);
     } catch (error) {
       if (error instanceof NothingToShareError) {
-        sileo.error({ title: 'Nothing to share yet', description: 'Save a link first, then share your brain.' });
+        notify.error({ title: 'Nothing to share yet', description: 'Save a link first, then share your brain.' });
       } else {
-        sileo.error({ title: 'Sharing failed', description: error instanceof Error ? error.message : 'Please try again.' });
+        notify.error({ title: 'Sharing failed', description: error instanceof Error ? error.message : 'Please try again.' });
       }
     }
   };
@@ -195,6 +197,15 @@ export default function Settings() {
                   </div>
                   <Switch />
                 </div>
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="interface-sounds">Interface sounds</Label>
+                    <p className="text-sm text-muted-foreground">
+                      A soft sound for a press, a send and a save
+                    </p>
+                  </div>
+                  <Switch id="interface-sounds" checked={!soundMuted} onCheckedChange={(on) => setSoundMuted(!on)} />
+                </div>
               </CardContent>
             </Card>
           </motion.div>
@@ -209,13 +220,13 @@ export default function Settings() {
                 </CardTitle>
                 <CardDescription>Your data and security settings</CardDescription>
               </CardHeader>
-              <CardContent className="space-y-4">
-                <Button variant="outline" className="rounded-xl">
+              <CardContent className="flex flex-wrap gap-3">
+                <TactileButton variant="secondary" size="md" className="h-10">
                   Export My Data
-                </Button>
-                <Button variant="destructive" className="rounded-xl">
+                </TactileButton>
+                <TactileButton variant="destructive" size="md" className="h-10">
                   Delete Account
-                </Button>
+                </TactileButton>
               </CardContent>
             </Card>
           </motion.div>

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
+import { TactileButton } from '@/components/craft/tactile-button';
 import { AskTile, KindsTile, SaveTile, ShareTile, ViewTile } from '@/components/demos/FeatureTiles';
 
 /**
@@ -52,12 +53,9 @@ export function Features() {
 
         {/* The one next step for the section */}
         <div className="mt-12 text-center">
-          <Link
-            to="/signup"
-            className="inline-flex h-14 items-center justify-center rounded-full bg-earth px-10 text-lg font-medium text-white shadow-glow transition-[background-color,transform] duration-200 hover:bg-earth-dark active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-earth focus-visible:ring-offset-2"
-          >
+          <TactileButton rounded render={<Link to="/signup" />} className="h-14 px-10 text-lg shadow-glow">
             Start Your Brain for Free
-          </Link>
+          </TactileButton>
         </div>
       </div>
     </section>

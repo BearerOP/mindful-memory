@@ -1,5 +1,5 @@
 import { motion, Variants } from 'framer-motion';
-import { Button } from '@/components/ui/button';
+import { TactileButton } from '@/components/craft/tactile-button';
 import { Link, useNavigate } from 'react-router-dom';
 import { BrainDemo } from '@/components/demos/BrainDemo';
 import { easeOut } from '@/lib/motion';
@@ -44,12 +44,9 @@ export function Hero() {
           <Link to="/login" className="text-sm font-medium text-foreground/80 hover:text-foreground transition-colors hidden sm:block">
             Sign In
           </Link>
-          <Button
-            className="rounded-full px-6 bg-earth hover:bg-earth-dark text-white font-medium"
-            onClick={() => navigate('/signup')}
-          >
+          <TactileButton size="md" rounded className="h-10 px-6" onClick={() => navigate('/signup')}>
             Get Started
-          </Button>
+          </TactileButton>
         </div>
       </motion.header>
 
@@ -81,18 +78,16 @@ export function Hero() {
           </motion.p>
 
           <motion.div variants={rise(0.14, 10)} className="flex flex-col sm:flex-row gap-4 justify-center mb-20">
-            <Button
-              className="rounded-full bg-earth hover:bg-earth-dark text-white px-10 py-7 text-lg font-medium shadow-glow transition-[background-color,transform] duration-200 active:scale-[0.97]"
-              onClick={() => navigate('/signup')}
-            >
+            <TactileButton rounded className="h-14 px-10 text-lg shadow-glow" onClick={() => navigate('/signup')}>
               Start Your Brain for Free
-            </Button>
+            </TactileButton>
           </motion.div>
 
           {/* The product at work, in place of a screenshot. Its window runs off the bottom, onto the rule that ends the hero. */}
           <motion.div id="how-it-works" variants={rise(0.22, 16)} className="mx-auto max-w-5xl scroll-mt-8 border-b border-[#e8dfd5]">
-            {/* A picture of the product, not a part of the page: its drawn button is not one to offer anyone */}
-            <div aria-hidden>
+            {/* A picture of the product, not a part of the page: its drawn buttons are not ones to offer
+                anyone, to press or to hear */}
+            <div aria-hidden {...{ inert: '' }}>
               <BrainDemo variant="hero" />
             </div>
           </motion.div>
